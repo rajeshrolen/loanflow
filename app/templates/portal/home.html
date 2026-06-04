@@ -1,0 +1,51 @@
+{% from "_macros.html" import badge %}
+{% extends "layouts/app.html" %}
+{% block title %}My Loans · {{ app_name }}{% endblock %}
+{% block page_title %}My Loans{% endblock %}
+{% block content %}
+<h2 class="text-xl font-bold text-slate-900 mb-1">Welcome, {{ current_user.name }}</h2>
+<p class="text-slate-500 mb-6">Track your loan applications and respond to requests.</p>
+
+{% if pending %}
+<div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
+  <h3 class="font-semibold text-amber-800">⚠️ Action needed — {{ pending|length }} document(s) requested</h3>
+  <div class="mt-2 space-y-1 text-sm">
+    {% for dr in pending %}
+    <div class="flex justify-between">
+      <span>{{ dr.doc_type }}{% if dr.due_date %} (due {{ dr.due_date.strftime('%d %b') }}){% endif %}</span>
+      <a href="{{ url_for('portal.loan', lid=dr.loan_id) }}" class="text-brand font-medium">Upload →</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<h3 class="font-semibold text-slate-800 mb-3">Active Loans</h3>
+<div class="grid sm:grid-cols-2 gap-4 mb-8">
+  {% for l in active %}
+  <a href="{{ url_for('portal.loan', lid=l.id) }}" class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 hover:border-brand">
+    <div class="flex justify-between"><span class="font-bold">{{ l.loan_type }} Loan</span>{{ badge('Active','emerald') }}</div>
+    <div class="text-2xl font-extrabold mt-2">{{ l.amount|inr if l.amount }}</div>
+    <div class="text-sm text-slate-400 mt-1">{{ l.ref_no }}</div>
+  </a>
+  {% else %}<p class="text-slate-400 text-sm">No active loans.</p>{% endfor %}
+</div>
+
+{% if history %}
+<h3 class="font-semibold text-slate-800 mb-3">Loan History</h3>
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="text-slate-500 text-left"><tr><th class="px-5 py-3">Type</th><th class="px-5 py-3">Amount</th><th class="px-5 py-3">Outcome</th><th class="px-5 py-3"></th></tr></thead>
+    <tbody>
+    {% for l in history %}
+    <tr class="border-t border-slate-100">
+      <td class="px-5 py-3">{{ l.loan_type }}</td><td class="px-5 py-3">{{ l.amount|inr if l.amount }}</td>
+      <td class="px-5 py-3">{{ badge(l.status, 'slate' if l.status=='closed' else 'rose') }}</td>
+      <td class="px-5 py-3 text-right"><a href="{{ url_for('portal.loan', lid=l.id) }}" class="text-brand">View</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

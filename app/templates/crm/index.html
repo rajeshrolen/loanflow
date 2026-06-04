@@ -1,0 +1,71 @@
+{% from "_macros.html" import page_header, btn, stage_badge, date_filter %}
+{% extends "layouts/app.html" %}
+{% block title %}Customers · {{ app_name }}{% endblock %}
+{% block page_title %}Customers{% endblock %}
+{% block content %}
+{% call page_header('Customers', total ~ ' shown · ' ~ used ~ ' of ' ~ limit ~ ' used') %}
+  <a href="{{ url_for('crm.export_csv', **request.args) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm border border-slate-300 text-slate-700 hover:bg-slate-50">&#8681; Export</a>
+  {{ btn('Import CSV', url_for('crm.import_csv'), 'secondary', '&#8681;') }}
+  {{ btn('Add Customer', url_for('crm.new'), 'primary', '&#43;') }}
+{% endcall %}
+
+<form method="get" class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 mb-4 flex flex-wrap gap-2 items-end">
+  <input name="q" value="{{ q }}" placeholder="Search name, mobile, email, PAN…"
+         class="flex-1 min-w-48 rounded-lg border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-brand">
+  <label class="block"><span class="text-xs text-slate-500">Stage</span>
+  <select name="stage" class="block mt-0.5 select">
+    <option value="">All stages</option>
+    {% for s in stages %}<option value="{{ s }}" {{ 'selected' if s==stage }}>{{ s }}</option>{% endfor %}
+  </select></label>
+  <label class="block"><span class="text-xs text-slate-500">Source</span>
+  <select name="source" class="block mt-0.5 select">
+    <option value="">All sources</option>
+    {% for s in sources %}<option value="{{ s }}" {{ 'selected' if s==source }}>{{ s }}</option>{% endfor %}
+  </select></label>
+  <label class="block"><span class="text-xs text-slate-500">Sort</span>
+  <select name="sort" class="block mt-0.5 select">
+    <option value="recent" {{ 'selected' if sort=='recent' }}>Most recent</option>
+    <option value="name" {{ 'selected' if sort=='name' }}>Name A–Z</option>
+  </select></label>
+  {{ date_filter(df) }}
+  <label class="flex items-center gap-1 text-sm text-slate-600 px-2 pb-2">
+    <input type="checkbox" name="archived" value="1" {{ 'checked' if show_archived }}> Archived</label>
+  <button class="btn btn-primary">Filter</button>
+  <a href="{{ url_for('crm.index') }}" class="text-slate-500 text-sm px-2 py-2">Reset</a>
+</form>
+
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="text-slate-500 text-left"><tr>
+      <th class="px-5 py-3">Name</th><th class="px-5 py-3">Mobile</th>
+      <th class="px-5 py-3">Stage</th><th class="px-5 py-3">Source</th>
+      <th class="px-5 py-3">Owner</th><th class="px-5 py-3">Added</th></tr></thead>
+    <tbody>
+      {% for c in customers %}
+      <tr class="border-t border-slate-100 hover:bg-slate-50 cursor-pointer" onclick="location.href='{{ url_for('crm.view', cid=c.id) }}'">
+        <td class="px-5 py-3 font-medium text-slate-800">{{ c.name }}
+          {% if c.archived %}<span class="text-xs text-slate-400">(archived)</span>{% endif %}
+          {% if c.email %}<div class="text-xs text-slate-400">{{ c.email }}</div>{% endif %}</td>
+        <td class="px-5 py-3 text-slate-600">{{ c.mobile or '—' }}</td>
+        <td class="px-5 py-3">{{ stage_badge(c.pipeline_stage) }}</td>
+        <td class="px-5 py-3 text-slate-500">{{ c.lead_source or '—' }}</td>
+        <td class="px-5 py-3 text-slate-500">{{ c.owner.name if c.owner else '—' }}</td>
+        <td class="px-5 py-3 text-slate-400">{{ c.created_at.strftime('%d %b %Y') if c.created_at }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="px-5 py-12 text-center text-slate-400">No customers found. <a href="{{ url_for('crm.new') }}" class="text-brand">Add your first →</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% set pages = (total // per) + (1 if total % per else 0) %}
+{% if pages > 1 %}
+<div class="flex justify-center gap-1 mt-4">
+  {% for p in range(1, pages+1) %}
+  <a href="{{ url_for('crm.index', q=q, stage=stage, source=source, sort=sort, page=p, range=df.preset, **{'from': df.from, 'to': df.to, 'archived': '1' if show_archived else ''}) }}"
+     class="px-3 py-1.5 rounded-lg text-sm {{ 'bg-brand text-white' if p==page else 'border border-slate-300 hover:bg-slate-50' }}">{{ p }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

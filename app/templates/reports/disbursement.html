@@ -1,0 +1,57 @@
+{% from "reports/_filters.html" import type_owner, kpi %}
+{% extends "reports/_layout.html" %}
+{% block filters %}{{ type_owner(ltype, owner, loan_types, staff_options) }}{% endblock %}
+{% block export %}
+<a href="{{ url_for('reports.disbursement_csv', **request.args) }}" class="btn btn-secondary">&#8681; Export CSV</a>
+{% endblock %}
+{% block report_body %}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  {{ kpi('Disbursed Loans', totals.count) }}
+  {{ kpi('Total Disbursed', totals.value|inr) }}
+  {{ kpi('Average Ticket', totals.avg|inr) }}
+  {{ kpi('Commission', totals.commission|inr) }}
+</div>
+
+<div class="card p-5 mb-6">
+  <h3 class="font-semibold text-slate-800 mb-4">Monthly Disbursement</h3>
+  {% if trend %}<canvas id="trendChart" height="90"></canvas>
+  {% else %}<p class="text-slate-400 text-sm py-8 text-center">No disbursements in this period.</p>{% endif %}
+</div>
+
+<div class="card overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Disbursed</th><th>Ref</th><th>Customer</th><th>Type</th><th>Lender</th>
+      <th>Sanctioned</th><th>Rate</th><th>Commission</th><th>Owner</th></tr></thead>
+    <tbody>
+      {% for l in rows %}
+      <tr>
+        <td class="text-slate-500 whitespace-nowrap">{{ l.disbursed_at.strftime('%d %b %Y') }}</td>
+        <td class="font-mono text-xs">{{ l.ref_no }}</td>
+        <td class="font-medium">{{ cust[l.customer_id].name if l.customer_id in cust else '—' }}</td>
+        <td>{{ l.loan_type }}</td>
+        <td class="text-slate-600">{{ lender_names.get(l.id, '—') }}</td>
+        <td class="tabular font-semibold">{{ l.sanctioned_amount|inr if l.sanctioned_amount }}</td>
+        <td class="tabular text-slate-500">{{ l.sanctioned_rate }}%</td>
+        <td class="tabular">{{ l.commission_amount|inr if l.commission_amount }}</td>
+        <td class="text-slate-500">{{ staff.get(l.owner_id, '—') }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" class="px-5 py-12 text-center text-slate-400">No disbursements match these filters.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if trend %}
+<script>
+new Chart(document.getElementById('trendChart'), {
+  type: 'bar',
+  data: { labels: {{ trend|map(attribute='month')|list|tojson }},
+    datasets: [{ label: 'Value', data: {{ trend|map(attribute='value')|list|tojson }},
+      backgroundColor: '{{ tenant.brand_primary if tenant else "#2563eb" }}', borderRadius: 6 }] },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } } }
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,97 @@
+{% from "_icons.html" import icon %}
+{% extends "layouts/base.html" %}
+{% block body %}
+<div class="min-h-full flex" x-data="{ sidebar: false }">
+  <!-- Sidebar -->
+  <aside class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200/80 transform transition-transform lg:translate-x-0"
+         :class="sidebar ? 'translate-x-0' : '-translate-x-full'">
+    <div class="h-16 flex items-center gap-2.5 px-5 border-b border-slate-100">
+      {% if tenant and tenant.logo_url %}
+        <img src="{{ tenant.logo_url }}" class="h-8" alt="logo">
+      {% else %}
+        <div class="h-9 w-9 rounded-xl grid place-items-center font-bold text-white shadow-sm"
+             style="background-image:linear-gradient(135deg,rgb(var(--brand-rgb)),rgb(var(--accent-rgb)))">L</div>
+      {% endif %}
+      <div class="font-bold text-slate-800 leading-tight truncate">
+        {{ tenant.business_name if tenant else app_name }}
+        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+          {% if current_user.is_super_admin %}Platform Console{% else %}LoanFlow{% endif %}
+        </div>
+      </div>
+    </div>
+    <nav class="p-3 space-y-1">
+      {% macro navlink(endpoint, label, ic) %}
+        {% set active = request.blueprint == endpoint.split('.')[0] %}
+        <a href="{{ url_for(endpoint) }}" class="nav-link {{ 'active' if active }}">
+          {{ icon(ic) }}<span>{{ label }}</span>
+        </a>
+      {% endmacro %}
+
+      {% if current_user.is_super_admin %}
+        {{ navlink('main.dashboard', 'Dashboard', 'dashboard') }}
+        {{ navlink('admin.tenants', 'Tenants', 'building') }}
+        {{ navlink('admin.plans', 'Plans', 'card') }}
+        {{ navlink('admin.audit', 'Audit Log', 'shield') }}
+      {% elif current_user.is_customer %}
+        {{ navlink('portal.home', 'My Loans', 'home') }}
+        {{ navlink('notifications.index', 'Notifications', 'bell') }}
+      {% else %}
+        {{ navlink('main.dashboard', 'Dashboard', 'dashboard') }}
+        {{ navlink('crm.index', 'Customers', 'users') }}
+        {{ navlink('loans.index', 'Loans', 'file') }}
+        {{ navlink('documents.index', 'Documents', 'doc') }}
+        {{ navlink('lenders.index', 'Lenders', 'bank') }}
+        {{ navlink('reports.index', 'Reports', 'chart') }}
+        {{ navlink('billing.index', 'Billing', 'card') }}
+        {% if current_user.is_tenant_admin %}
+          {{ navlink('settings.index', 'Settings', 'settings') }}
+        {% endif %}
+      {% endif %}
+    </nav>
+    <div class="absolute bottom-0 inset-x-0 p-3 border-t border-slate-100">
+      <a href="{{ url_for('auth.logout') }}" class="nav-link text-rose-600 hover:bg-rose-50 hover:text-rose-700">
+        {{ icon('logout') }}<span>Sign out</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="flex-1 lg:ml-64 min-w-0">
+    <header class="h-16 glass border-b border-slate-200/70 flex items-center justify-between px-4 lg:px-8 sticky top-0 z-30">
+      <button @click="sidebar = !sidebar" class="lg:hidden text-slate-500 p-1.5 -ml-1.5 rounded-lg hover:bg-slate-100" aria-label="Menu">{{ icon('menu','w-6 h-6') }}</button>
+      <h1 class="font-semibold text-slate-700 hidden sm:block">{% block page_title %}{% endblock %}</h1>
+      <div class="flex items-center gap-3 ml-auto">
+        <a href="{{ url_for('notifications.index') }}" class="relative p-2 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors" aria-label="Notifications">
+          {{ icon('bell') }}
+          {% if unread_notifications %}
+          <span class="absolute top-1 right-1 bg-rose-500 text-white text-[10px] font-bold rounded-full h-4 min-w-4 px-1 grid place-items-center ring-2 ring-white">{{ unread_notifications }}</span>
+          {% endif %}
+        </a>
+        <div x-data="{open:false}" class="relative">
+          <button @click="open=!open" class="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-xl hover:bg-slate-100 transition-colors">
+            <div class="h-9 w-9 rounded-full grid place-items-center font-semibold text-white shadow-sm"
+                 style="background-image:linear-gradient(135deg,rgb(var(--accent-rgb)),rgb(var(--brand-rgb)))">
+              {{ current_user.name[0]|upper }}</div>
+            <div class="text-left hidden sm:block">
+              <div class="text-sm font-semibold text-slate-700 leading-tight">{{ current_user.name }}</div>
+              <div class="text-[11px] text-slate-400 capitalize">{{ current_user.role.replace('_',' ') }}</div>
+            </div>
+          </button>
+          <div x-show="open" @click.outside="open=false" x-transition x-cloak
+               class="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 text-sm">
+            <div class="px-4 py-2 text-slate-400 text-xs border-b border-slate-100 truncate">{{ current_user.email }}</div>
+            {% if current_user.is_tenant_admin %}
+            <a href="{{ url_for('settings.index') }}" class="block px-4 py-2 hover:bg-slate-50 text-slate-700">Settings</a>
+            {% endif %}
+            <a href="{{ url_for('auth.logout') }}" class="block px-4 py-2 hover:bg-rose-50 text-rose-600">Sign out</a>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="p-4 lg:p-8 max-w-7xl mx-auto animate-rise">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <div x-show="sidebar" x-cloak @click="sidebar=false" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-30 lg:hidden"></div>
+</div>
+{% endblock %}

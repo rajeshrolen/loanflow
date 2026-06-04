@@ -1,0 +1,30 @@
+{# Render custom fields for a form. Args: cfdefs, cfvals #}
+{% macro custom_fields(cfdefs, cfvals) %}
+{% if cfdefs %}
+<div class="border-t border-slate-100 pt-4 mt-2">
+  <h4 class="text-sm font-semibold text-slate-600 mb-3">Additional fields</h4>
+  <div class="grid sm:grid-cols-2 gap-4">
+  {% for d in cfdefs %}
+    <label class="block">
+      <span class="text-sm font-medium text-slate-700">{{ d.label }}{% if d.required %} <span class="text-rose-500">*</span>{% endif %}</span>
+      {% set val = cfvals.get(d.id, '') %}
+      {% if d.field_type == 'dropdown' %}
+        <select name="cf_{{ d.id }}" class="mt-1 select">
+          <option value="">—</option>
+          {% for opt in (d.options.get('choices', []) if d.options else []) %}
+            <option value="{{ opt }}" {{ 'selected' if opt==val }}>{{ opt }}</option>
+          {% endfor %}
+        </select>
+      {% elif d.field_type == 'number' %}
+        <input type="number" step="any" name="cf_{{ d.id }}" value="{{ val }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
+      {% elif d.field_type == 'date' %}
+        <input type="date" name="cf_{{ d.id }}" value="{{ val }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
+      {% else %}
+        <input type="text" name="cf_{{ d.id }}" value="{{ val }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
+      {% endif %}
+    </label>
+  {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endmacro %}

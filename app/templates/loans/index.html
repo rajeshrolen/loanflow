@@ -1,0 +1,69 @@
+{% from "_macros.html" import btn, badge, date_filter %}
+{% extends "layouts/app.html" %}
+{% block title %}Loans · {{ app_name }}{% endblock %}
+{% block page_title %}Loan Applications{% endblock %}
+{% block content %}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <h2 class="text-lg font-bold text-slate-800">{{ summary.count }} loan{{ '' if summary.count==1 else 's' }}</h2>
+  <div class="flex items-center gap-2">
+    <a href="{{ url_for('loans.export_csv', **request.args) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm border border-slate-300 text-slate-700 hover:bg-slate-50">&#8681; Export CSV</a>
+    {{ btn('New Loan', url_for('loans.new'), 'primary', '&#43;') }}
+  </div>
+</div>
+
+<!-- summary stat strip -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4"><div class="text-xs text-slate-500">Requested amount</div><div class="text-lg font-bold">{{ summary.amount|inr }}</div></div>
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4"><div class="text-xs text-slate-500">Sanctioned</div><div class="text-lg font-bold">{{ summary.sanctioned|inr }}</div></div>
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4"><div class="text-xs text-slate-500">Disbursed loans</div><div class="text-lg font-bold">{{ summary.disbursed }}</div></div>
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4"><div class="text-xs text-slate-500">Commission</div><div class="text-lg font-bold">{{ summary.commission|inr }}</div></div>
+</div>
+
+<!-- filters -->
+<form method="get" class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 mb-4 flex flex-wrap gap-2 items-end">
+  <input name="q" value="{{ q }}" placeholder="Search ref no…" class="rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand min-w-40">
+  <label class="block"><span class="text-xs text-slate-500">Status</span>
+    <select name="status" class="block mt-0.5 select">
+      {% for s in ['active','closed','rejected'] %}<option value="{{ s }}" {{ 'selected' if s==status }}>{{ s|capitalize }}</option>{% endfor %}
+    </select></label>
+  <label class="block"><span class="text-xs text-slate-500">Type</span>
+    <select name="type" class="block mt-0.5 select">
+      <option value="">All types</option>
+      {% for t in loan_types %}<option value="{{ t }}" {{ 'selected' if t==ltype }}>{{ t }}</option>{% endfor %}
+    </select></label>
+  <label class="block"><span class="text-xs text-slate-500">Owner</span>
+    <select name="owner" class="block mt-0.5 select">
+      <option value="">Anyone</option>
+      {% for s in staff %}<option value="{{ s.id }}" {{ 'selected' if owner|string==s.id|string }}>{{ s.name }}</option>{% endfor %}
+    </select></label>
+  {{ date_filter(df) }}
+  <button class="btn btn-primary">Apply</button>
+  <a href="{{ url_for('loans.index') }}" class="text-slate-500 text-sm px-2 py-2">Reset</a>
+</form>
+
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="text-slate-500 text-left"><tr>
+      <th class="px-5 py-3">Ref</th><th class="px-5 py-3">Customer</th>
+      <th class="px-5 py-3">Type</th><th class="px-5 py-3">Amount</th>
+      <th class="px-5 py-3">Stage</th><th class="px-5 py-3">Status</th>
+      <th class="px-5 py-3">Created</th></tr></thead>
+    <tbody>
+      {% for l in loans %}
+      <tr class="border-t border-slate-100 hover:bg-slate-50 cursor-pointer" onclick="location.href='{{ url_for('loans.view', lid=l.id) }}'">
+        <td class="px-5 py-3 font-mono text-xs">{{ l.ref_no }}</td>
+        <td class="px-5 py-3 font-medium">{{ cust[l.customer_id].name if l.customer_id in cust else '—' }}</td>
+        <td class="px-5 py-3">{{ l.loan_type }}</td>
+        <td class="px-5 py-3">{{ l.amount|inr if l.amount }}</td>
+        <td class="px-5 py-3 text-slate-500">Stage {{ l.current_stage_seq }}</td>
+        <td class="px-5 py-3">{{ badge(l.status, 'emerald' if l.status=='active' else ('rose' if l.status=='rejected' else 'slate')) }}</td>
+        <td class="px-5 py-3 text-slate-400">{{ l.created_at.strftime('%d %b %Y') if l.created_at }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="px-5 py-12 text-center text-slate-400">No loans match these filters. <a href="{{ url_for('loans.new') }}" class="text-brand">Create one →</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% from "settings/_tabs.html" import tabs %}
+{% extends "layouts/app.html" %}
+{% block title %}Workflow · {{ app_name }}{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+{{ tabs(tab) }}
+<p class="text-sm text-slate-500 mb-4">Configure your default loan lifecycle stages. Changes apply to new loans.</p>
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm divide-y divide-slate-100 mb-6">
+  {% for s in stages %}
+  <form method="post" action="{{ url_for('settings.workflow_save', sid=s.id) }}" class="p-4 flex flex-wrap gap-2 items-center">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input name="seq" value="{{ s.seq }}" type="number" class="w-16 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" title="Order">
+    <input name="name" value="{{ s.name }}" class="flex-1 min-w-40 rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+    <select name="visibility" class="select">
+      {% for v in ['yes','partial','summary','status','action','no'] %}<option value="{{ v }}" {{ 'selected' if v==s.visibility }}>{{ v }}</option>{% endfor %}
+    </select>
+    <input name="sla_hours" value="{{ s.sla_hours or '' }}" type="number" placeholder="SLA hrs" class="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+    <button class="bg-slate-100 px-3 py-1.5 rounded-lg text-sm">Save</button>
+    <a href="{{ url_for('settings.workflow_delete', sid=s.id) }}" class="text-rose-600 text-sm px-2">Delete</a>
+  </form>
+  {% endfor %}
+</div>
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 max-w-xl">
+  <h3 class="font-semibold text-slate-800 mb-3">Add a stage</h3>
+  <form method="post" class="flex flex-wrap gap-2 items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input name="name" placeholder="Stage name" required class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    <select name="visibility" class="select">
+      {% for v in ['yes','partial','summary','status','action','no'] %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+    </select>
+    <input name="sla_hours" type="number" placeholder="SLA hrs" class="w-24 rounded-lg border border-slate-300 px-2 py-2 text-sm">
+    <button class="bg-brand text-white px-4 py-2 rounded-lg text-sm">Add</button>
+  </form>
+</div>
+{% endblock %}

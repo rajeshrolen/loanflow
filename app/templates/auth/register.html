@@ -1,0 +1,25 @@
+{% from "auth/_auth_base.html" import field %}
+{% extends "auth/_auth_base.html" %}
+{% block title %}Create workspace · {{ app_name }}{% endblock %}
+{% block auth_content %}
+<h1 class="text-2xl font-bold text-slate-900">Create your workspace</h1>
+<p class="text-slate-500 mt-1">Start your free trial — no card required.</p>
+<form method="post" class="mt-6 space-y-4">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ field('business_name', 'Business / Agency name', 'text', form.get('business_name','')) }}
+  {{ field('owner_name', 'Your name', 'text', form.get('owner_name',''), required=false) }}
+  <div class="grid grid-cols-2 gap-3">
+    {{ field('email', 'Email', 'email', form.get('email','')) }}
+    {{ field('mobile', 'Mobile', 'tel', form.get('mobile','')) }}
+  </div>
+  <div class="grid grid-cols-2 gap-3">
+    {{ field('gst', 'GST (optional)', 'text', form.get('gst',''), required=false) }}
+    {{ field('pan', 'PAN (optional)', 'text', form.get('pan',''), required=false) }}
+  </div>
+  {{ field('password', 'Password', 'password', placeholder='At least 8 characters') }}
+  <button class="btn btn-primary w-full py-3">Create workspace</button>
+</form>
+<p class="mt-6 text-sm text-slate-500 text-center">
+  Already have an account? <a href="{{ url_for('auth.login') }}" class="text-brand font-medium hover:underline">Sign in</a>
+</p>
+{% endblock %}

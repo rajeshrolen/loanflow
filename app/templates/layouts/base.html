@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <style>
+    :root {
+      --brand-rgb: {{ (tenant.brand_primary if tenant else '#2b5dab') | hexrgb }};
+      --accent-rgb: {{ (tenant.brand_accent if tenant else '#0ea5e9') | hexrgb }};
+    }
+  </style>
+  <script defer src="{{ url_for('static', filename='js/alpine.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="h-full bg-slate-50 text-slate-800">
+{% block body %}{% endblock %}
+
+<!-- flash toasts -->
+<div class="fixed bottom-5 right-5 z-50 space-y-2 w-80">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      {% set color = {'success':'bg-emerald-600','danger':'bg-rose-600','warning':'bg-amber-500','info':'bg-sky-600'}.get(category,'bg-slate-700') %}
+      <div x-data="{show:true}" x-show="show" x-init="setTimeout(()=>show=false,5000)"
+           x-transition.opacity
+           class="{{ color }} text-white px-4 py-3 rounded-lg shadow-lg flex items-start gap-2">
+        <span class="flex-1 text-sm">{{ message }}</span>
+        <button @click="show=false" class="opacity-80 hover:opacity-100">&times;</button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

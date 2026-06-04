@@ -1,0 +1,33 @@
+{% from "_macros.html" import input, textarea, select, money_field %}
+{% extends "layouts/app.html" %}
+{% block title %}New Loan · {{ app_name }}{% endblock %}
+{% block page_title %}New Loan Application{% endblock %}
+{% block content %}
+<form method="post" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-2xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="block mb-4">
+    <span class="text-sm font-medium text-slate-700">Customer <span class="text-rose-500">*</span></span>
+    <select name="customer_id" required class="mt-1 select">
+      <option value="">Select customer…</option>
+      {% for c in customers %}<option value="{{ c.id }}" {{ 'selected' if c.id==pre_cid }}>{{ c.name }}{% if c.mobile %} · {{ c.mobile }}{% endif %}</option>{% endfor %}
+    </select>
+  </label>
+  <div class="grid sm:grid-cols-2 gap-4">
+    {{ select('loan_type', 'Loan type', loan_types, 'Personal', required=true) }}
+    {{ money_field('amount', 'Loan amount', required=true) }}
+    {{ input('tenure_months', 'Tenure (months)', 'number') }}
+    {{ input('co_applicant', 'Co-applicant') }}
+  </div>
+  <div class="mt-4">{{ textarea('purpose', 'Purpose', rows=2) }}</div>
+  <label class="block mt-4">
+    <span class="text-sm font-medium text-slate-700">Owner</span>
+    <select name="owner_id" class="mt-1 select">
+      {% for s in staff %}<option value="{{ s.id }}" {{ 'selected' if s.id==current_user.id }}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <div class="flex gap-2 mt-6">
+    <button class="btn btn-primary">Create application</button>
+    <a href="{{ url_for('loans.index') }}" class="px-5 py-2.5 rounded-lg border border-slate-300 font-medium">Cancel</a>
+  </div>
+</form>
+{% endblock %}

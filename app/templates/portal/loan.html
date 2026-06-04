@@ -1,0 +1,75 @@
+{% from "_macros.html" import badge %}
+{% extends "layouts/app.html" %}
+{% block title %}{{ loan.loan_type }} Loan · {{ app_name }}{% endblock %}
+{% block page_title %}{{ loan.loan_type }} Loan{% endblock %}
+{% block content %}
+<a href="{{ url_for('portal.home') }}" class="text-brand text-sm">← My loans</a>
+
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mt-4 mb-6">
+  <div class="flex justify-between items-start">
+    <div>
+      <div class="text-2xl font-extrabold">{{ loan.amount|inr if loan.amount }}</div>
+      <div class="text-sm text-slate-400">{{ loan.ref_no }}{% if loan.tenure_months %} · {{ loan.tenure_months }} months{% endif %}</div>
+    </div>
+    {{ badge(loan.status, 'emerald' if loan.status=='active' else 'slate') }}
+  </div>
+  {% if cur %}<div class="mt-4 bg-brand/5 border border-brand/20 rounded-lg p-3 text-sm">
+    <span class="text-slate-500">Current status:</span> <span class="font-semibold text-brand">{{ cur.name }}</span></div>{% endif %}
+</div>
+
+<!-- stage tracker (visible stages only) -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 mb-6">
+  <h3 class="font-semibold text-slate-800 mb-4">Progress</h3>
+  <ol class="relative border-l-2 border-slate-200 ml-3 space-y-5">
+    {% for s in visible_stages %}
+    <li class="ml-5">
+      <span class="absolute -left-2.5 h-5 w-5 rounded-full grid place-items-center text-[10px] text-white
+        {{ 'bg-emerald-500' if s.status=='done' else ('bg-brand' if s.status=='active' else 'bg-slate-300') }}">
+        {{ '✓' if s.status=='done' else '' }}</span>
+      <div class="font-medium {{ 'text-slate-800' if s.status!='pending' else 'text-slate-400' }}">{{ s.name }}</div>
+      {% if s.status=='active' %}<div class="text-xs text-brand">In progress</div>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</div>
+
+<!-- shared details -->
+{% if (show_sanction and loan.sanctioned_amount) or selected_offer or (show_disbursal and loan.disbursed_at) %}
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 mb-6">
+  <h3 class="font-semibold text-slate-800 mb-3">Details shared by your agent</h3>
+  <dl class="text-sm grid sm:grid-cols-2 gap-2">
+    {% if selected_offer %}<div class="flex justify-between"><dt class="text-slate-500">Recommended lender</dt><dd class="font-medium">{{ selected_offer.lender_name }}</dd></div>{% endif %}
+    {% if show_sanction and loan.sanctioned_amount %}
+      <div class="flex justify-between"><dt class="text-slate-500">Sanctioned amount</dt><dd class="font-medium">{{ loan.sanctioned_amount|inr }}</dd></div>
+      <div class="flex justify-between"><dt class="text-slate-500">Rate</dt><dd class="font-medium">{{ loan.sanctioned_rate }}%</dd></div>
+    {% endif %}
+    {% if show_disbursal and loan.disbursed_at %}<div class="flex justify-between"><dt class="text-slate-500">Disbursed on</dt><dd class="font-medium">{{ loan.disbursed_at.strftime('%d %b %Y') }}</dd></div>{% endif %}
+  </dl>
+</div>
+{% endif %}
+
+<!-- document requests -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+  <h3 class="font-semibold text-slate-800 mb-3">Documents</h3>
+  <div class="space-y-3">
+    {% for dr in doc_reqs %}
+    <div class="border border-slate-100 rounded-lg p-3">
+      <div class="flex items-center justify-between">
+        <span class="font-medium text-sm">{{ dr.doc_type }}{% if dr.due_date %} <span class="text-xs text-slate-400">due {{ dr.due_date.strftime('%d %b') }}</span>{% endif %}</span>
+        {{ badge(dr.status, {'requested':'amber','received':'sky','verified':'emerald','rejected':'rose'}.get(dr.status,'slate')) }}
+      </div>
+      {% if dr.notes %}<p class="text-xs text-slate-500 mt-1">{{ dr.notes }}</p>{% endif %}
+      {% if dr.status in ['requested','rejected'] %}
+      <form method="post" action="{{ url_for('documents.upload', req_id=dr.id) }}" enctype="multipart/form-data" class="mt-2 flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="file" name="file" required class="text-xs flex-1">
+        <button class="bg-brand text-white px-3 rounded text-xs">Upload</button>
+      </form>
+      {% else %}
+        {% for d in dr.documents %}<div class="text-xs text-slate-500 mt-1">✓ {{ d.original_name }}</div>{% endfor %}
+      {% endif %}
+    </div>
+    {% else %}<p class="text-sm text-slate-400">No documents requested yet.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

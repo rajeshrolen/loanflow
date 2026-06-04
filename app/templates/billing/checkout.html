@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% block title %}Checkout · {{ app_name }}{% endblock %}
+{% block page_title %}Checkout{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-xl border border-slate-200 shadow-sm p-6" x-data="{cycle:'monthly'}">
+  <h2 class="text-xl font-bold">{{ plan.name }} plan</h2>
+  <p class="text-slate-500 text-sm">{{ plan.description }}</p>
+
+  <div class="mt-5 inline-flex bg-slate-100 rounded-lg p-1 text-sm w-full">
+    <button type="button" @click="cycle='monthly'" :class="cycle=='monthly'?'bg-white shadow':''" class="flex-1 px-4 py-1.5 rounded-md">Monthly · {{ plan.price_monthly|inr }}</button>
+    <button type="button" @click="cycle='annual'" :class="cycle=='annual'?'bg-white shadow':''" class="flex-1 px-4 py-1.5 rounded-md">Annual · {{ plan.price_annual|inr }}</button>
+  </div>
+
+  <div class="mt-5 bg-slate-50 rounded-lg p-4 text-sm">
+    <div class="flex justify-between"><span>Plan</span><span class="font-medium">{{ plan.name }}</span></div>
+    <div class="flex justify-between mt-1"><span>Billing</span><span x-text="cycle"></span></div>
+    <div class="flex justify-between mt-2 pt-2 border-t border-slate-200 text-base font-bold">
+      <span>Total</span>
+      <span x-show="cycle=='monthly'">{{ plan.price_monthly|inr }}</span>
+      <span x-show="cycle=='annual'" x-cloak>{{ plan.price_annual|inr }}</span>
+    </div>
+  </div>
+
+  <form method="post" class="mt-5">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="billing_cycle" :value="cycle">
+    <p class="text-xs text-slate-400 mb-3">Payments run in mock mode — no card is charged.</p>
+    <button class="w-full bg-brand text-white py-2.5 rounded-lg font-semibold hover:opacity-90">Pay &amp; activate</button>
+    <a href="{{ url_for('billing.index') }}" class="block text-center mt-2 text-slate-500 text-sm">Back</a>
+  </form>
+</div>
+{% endblock %}

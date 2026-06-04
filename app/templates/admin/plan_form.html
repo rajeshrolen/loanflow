@@ -1,0 +1,30 @@
+{% from "_macros.html" import input %}
+{% extends "layouts/app.html" %}
+{% block title %}{{ 'Edit' if plan else 'New' }} Plan · {{ app_name }}{% endblock %}
+{% block page_title %}{{ 'Edit Plan' if plan else 'New Plan' }}{% endblock %}
+{% block content %}
+<form method="post" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-2xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid sm:grid-cols-2 gap-4">
+    {{ input('name', 'Plan name', value=plan.name if plan else '', required=true) }}
+    {{ input('code', 'Code (unique)', value=plan.code if plan else '', required=not plan) }}
+    {{ input('price_monthly', 'Monthly price', 'number', plan.price_monthly if plan else 0) }}
+    {{ input('price_annual', 'Annual price', 'number', plan.price_annual if plan else 0) }}
+    {{ input('trial_days', 'Trial days', 'number', plan.trial_days if plan else 14) }}
+    {{ input('sort_order', 'Sort order', 'number', plan.sort_order if plan else 0) }}
+    {{ input('max_users', 'Max users', 'number', plan.max_users if plan else 3) }}
+    {{ input('max_customers', 'Max customers', 'number', plan.max_customers if plan else 100) }}
+    {{ input('credit_check_quota', 'Credit-check quota', 'number', plan.credit_check_quota if plan else 25) }}
+  </div>
+  <div class="mt-4">{{ input('description', 'Description', value=plan.description if plan else '') }}</div>
+  <div class="flex flex-wrap gap-4 mt-4 text-sm">
+    <label class="flex items-center gap-2"><input type="checkbox" name="is_active" value="1" {{ 'checked' if (plan.is_active if plan else True) }}> Active</label>
+    <label class="flex items-center gap-2"><input type="checkbox" name="white_label" value="1" {{ 'checked' if plan and plan.features and plan.features.get('white_label') }}> White-label</label>
+    <label class="flex items-center gap-2"><input type="checkbox" name="custom_roles" value="1" {{ 'checked' if plan and plan.features and plan.features.get('custom_roles') }}> Custom roles</label>
+  </div>
+  <div class="flex gap-2 mt-6">
+    <button class="btn btn-primary">Save plan</button>
+    <a href="{{ url_for('admin.plans') }}" class="px-5 py-2.5 rounded-lg border border-slate-300 font-medium">Cancel</a>
+  </div>
+</form>
+{% endblock %}

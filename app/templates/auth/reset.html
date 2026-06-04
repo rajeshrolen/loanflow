@@ -1,0 +1,18 @@
+{% from "auth/_auth_base.html" import field %}
+{% extends "auth/_auth_base.html" %}
+{% block title %}Set new password · {{ app_name }}{% endblock %}
+{% block auth_content %}
+<h1 class="text-2xl font-bold text-slate-900">Set a new password</h1>
+<p class="text-slate-500 mt-1">Enter the code sent to {{ email }} and choose a new password.</p>
+{% if dev_mode %}
+<div class="mt-4 bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg p-3">
+  <b>Dev mode:</b> code is <span class="font-mono font-bold">{{ dev_mode }}</span>
+</div>
+{% endif %}
+<form method="post" class="mt-6 space-y-4">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ field('code', 'Reset code', 'text', placeholder='6-digit code') }}
+  {{ field('password', 'New password', 'password', placeholder='At least 8 characters') }}
+  <button class="btn btn-primary w-full py-3">Update password</button>
+</form>
+{% endblock %}

@@ -1,0 +1,193 @@
+{% from "_macros.html" import btn, badge, money_field, input %}
+{% extends "layouts/app.html" %}
+{% block title %}{{ loan.ref_no }} · {{ app_name }}{% endblock %}
+{% block page_title %}Loan {{ loan.ref_no }}{% endblock %}
+{% block content %}
+{% set sla_color = {'ok':'emerald','due':'amber','breached':'rose'} %}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <div>
+    <h2 class="text-xl font-bold text-slate-900">{{ loan.loan_type }} · {{ loan.amount|inr if loan.amount }}
+      {{ badge(loan.status, 'emerald' if loan.status=='active' else ('rose' if loan.status=='rejected' else 'slate')) }}</h2>
+    <p class="text-sm text-slate-500">
+      <a href="{{ url_for('crm.view', cid=cust.id) }}" class="text-brand">{{ cust.name }}</a>
+      · {{ loan.ref_no }}{% if loan.tenure_months %} · {{ loan.tenure_months }} mo{% endif %}</p>
+  </div>
+  <div class="flex gap-2">
+    {{ btn('Compare Lenders', url_for('lenders.compare', lid=loan.id), 'secondary', '&#127974;') }}
+  </div>
+</div>
+
+<!-- stage tracker -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 mb-6 overflow-x-auto">
+  <div class="flex items-center gap-1 min-w-max">
+    {% for s in stages %}
+    <div class="flex items-center">
+      <div class="text-center">
+        <div class="h-9 w-9 mx-auto rounded-full grid place-items-center text-sm font-bold
+          {{ 'bg-emerald-500 text-white' if s.status=='done' else ('bg-brand text-white' if s.status=='active' else 'bg-slate-200 text-slate-500') }}">
+          {{ '✓' if s.status=='done' else s.seq }}</div>
+        <div class="text-[11px] mt-1 w-20 leading-tight {{ 'text-slate-800 font-medium' if s.status=='active' else 'text-slate-400' }}">{{ s.name }}</div>
+        {% if s.status=='active' and sla[s.id]!='ok' %}<div class="mt-0.5">{{ badge('SLA '~sla[s.id], sla_color[sla[s.id]]) }}</div>{% endif %}
+      </div>
+      {% if not loop.last %}<div class="h-0.5 w-8 {{ 'bg-emerald-400' if s.status=='done' else 'bg-slate-200' }}"></div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid lg:grid-cols-3 gap-6">
+  <!-- current stage panel -->
+  <div class="lg:col-span-2 space-y-6">
+    {% set cur = (stages | selectattr('seq','equalto',loan.current_stage_seq) | list | first) %}
+    {% if cur %}
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-semibold text-slate-800">Current Stage: {{ cur.name }}</h3>
+        {{ badge(cur.visibility, 'slate') }}
+      </div>
+      <form method="post" action="{{ url_for('loans.save_stage', lid=loan.id, seq=cur.seq) }}" class="space-y-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="grid sm:grid-cols-2 gap-3">
+          {{ input('f_login_number', 'Lender login no.', value=(cur.data.get('login_number') if cur.data else '')) }}
+          {{ input('f_remarks', 'Remarks', value=(cur.data.get('remarks') if cur.data else '')) }}
+          <label class="block">
+            <span class="text-sm font-medium text-slate-700">Customer visibility</span>
+            <select name="visibility" class="mt-1 select">
+              {% for v,lbl in visibility_options %}<option value="{{ v }}" {{ 'selected' if v==cur.visibility }}>{{ lbl }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="block">
+            <span class="text-sm font-medium text-slate-700">Owner</span>
+            <select name="owner_id" class="mt-1 select">
+              {% for s in staff %}<option value="{{ s.id }}" {{ 'selected' if s.id==cur.owner_id }}>{{ s.name }}</option>{% endfor %}
+            </select>
+          </label>
+        </div>
+        <div class="flex gap-2">
+          <button class="bg-slate-100 text-slate-700 px-4 py-2 rounded-lg font-medium text-sm">Save stage</button>
+        </div>
+      </form>
+      {% if loan.status=='active' %}
+      <form method="post" action="{{ url_for('loans.advance', lid=loan.id) }}" class="mt-3 pt-3 border-t border-slate-100">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="bg-brand text-white px-4 py-2 rounded-lg font-semibold text-sm">Mark complete &amp; advance →</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- documents -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+      <h3 class="font-semibold text-slate-800 mb-3">Documents</h3>
+      <form method="post" action="{{ url_for('documents.request_docs') }}" class="flex flex-wrap gap-2 mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="loan_id" value="{{ loan.id }}">
+        <input name="doc_type_single" placeholder="Document name (e.g. PAN Card)" class="flex-1 min-w-40 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <input type="date" name="due_date" class="rounded-lg border border-slate-300 px-2 py-2 text-sm">
+        <button class="bg-brand text-white px-4 rounded-lg text-sm">Request</button>
+      </form>
+      <div class="space-y-2">
+        {% for dr in doc_reqs %}
+        <div class="border border-slate-100 rounded-lg p-3">
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-sm">{{ dr.doc_type }}</span>
+            {{ badge(dr.status, {'requested':'amber','received':'sky','verified':'emerald','rejected':'rose'}.get(dr.status,'slate')) }}
+          </div>
+          {% for d in dr.documents %}
+          <div class="flex items-center justify-between text-xs text-slate-500 mt-1">
+            <a href="{{ url_for('documents.download', doc_id=d.id) }}" class="text-brand">{{ d.original_name }} (v{{ d.version }})</a>
+            <span class="space-x-2">
+              <a href="{{ url_for('documents.verify', doc_id=d.id, status='verified') }}" class="text-emerald-600">Verify</a>
+              <a href="{{ url_for('documents.verify', doc_id=d.id, status='rejected') }}" class="text-rose-600">Reject</a>
+            </span>
+          </div>
+          {% endfor %}
+          <form method="post" action="{{ url_for('documents.upload', req_id=dr.id) }}" enctype="multipart/form-data" class="mt-2 flex gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="file" name="file" class="text-xs flex-1">
+            <button class="bg-slate-100 px-3 rounded text-xs">Upload</button>
+          </form>
+        </div>
+        {% else %}<p class="text-sm text-slate-400">No documents requested.</p>{% endfor %}
+      </div>
+    </div>
+
+    <!-- offers summary -->
+    {% if offers %}
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+      <h3 class="font-semibold text-slate-800 mb-3">Lender Offers</h3>
+      <table class="w-full text-sm">
+        <thead class="text-slate-500 text-left"><tr><th class="py-2">Lender</th><th>Rate</th><th>EMI</th><th></th></tr></thead>
+        <tbody>
+        {% for o in offers %}
+        <tr class="border-t border-slate-100 {{ 'bg-emerald-50' if o.selected }}">
+          <td class="py-2 font-medium">{{ o.lender_name }} {% if o.recommended %}{{ badge('★','amber') }}{% endif %}</td>
+          <td>{{ o.interest_rate }}%</td><td>{{ o.emi|inr if o.emi }}</td>
+          <td class="text-right">{% if o.selected %}{{ badge('Selected','emerald') }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <a href="{{ url_for('lenders.compare', lid=loan.id) }}" class="text-brand text-sm mt-2 inline-block">Manage offers →</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- right column: outcome + notes -->
+  <div class="space-y-6">
+    <!-- outcomes -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5" x-data="{tab:'sanction'}">
+      <h3 class="font-semibold text-slate-800 mb-3">Outcomes</h3>
+      <div class="flex gap-1 text-xs mb-3 flex-wrap">
+        {% for t in ['sanction','disbursement','payout','close'] %}
+        <button @click="tab='{{ t }}'" :class="tab=='{{ t }}'?'bg-brand text-white':'bg-slate-100'" class="px-3 py-1 rounded-lg capitalize">{{ t }}</button>
+        {% endfor %}
+      </div>
+      <form method="post" action="{{ url_for('loans.outcome', lid=loan.id) }}" class="space-y-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div x-show="tab=='sanction'"><input type="hidden" name="kind" value="sanction" x-bind:disabled="tab!='sanction'">
+          {{ money_field('sanctioned_amount', 'Sanctioned amount', loan.sanctioned_amount) }}
+          <div class="grid grid-cols-2 gap-2 mt-2">
+            {{ input('sanctioned_rate', 'Rate %', 'number', loan.sanctioned_rate) }}
+            {{ input('sanctioned_tenure', 'Tenure (mo)', 'number', loan.sanctioned_tenure) }}
+          </div>
+        </div>
+        <div x-show="tab=='disbursement'" x-cloak><input type="hidden" name="kind" value="disbursement" x-bind:disabled="tab!='disbursement'">
+          {{ input('disbursed_at', 'Disbursal date', 'date', (loan.disbursed_at.isoformat() if loan.disbursed_at else '')) }}
+        </div>
+        <div x-show="tab=='payout'" x-cloak><input type="hidden" name="kind" value="payout" x-bind:disabled="tab!='payout'">
+          {{ money_field('commission_amount', 'Commission', loan.commission_amount) }}
+        </div>
+        <div x-show="tab=='close'" x-cloak><input type="hidden" name="kind" value="close" x-bind:disabled="tab!='close'">
+          <label class="block"><span class="text-sm font-medium text-slate-700">Outcome</span>
+            <select name="status" class="mt-1 select">
+              <option value="closed">Closed (success)</option><option value="rejected">Rejected</option></select></label>
+          {{ input('outcome_reason', 'Reason', value=loan.outcome_reason) }}
+        </div>
+        <button class="w-full bg-brand text-white py-2 rounded-lg font-semibold text-sm">Record</button>
+      </form>
+      {% if loan.commission_amount %}<p class="text-xs text-slate-400 mt-2">Commission: {{ loan.commission_amount|inr }}</p>{% endif %}
+    </div>
+
+    <!-- notes -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+      <h3 class="font-semibold text-slate-800 mb-3">Notes &amp; Audit</h3>
+      <form method="post" action="{{ url_for('loans.add_note', lid=loan.id) }}" class="space-y-2 mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <textarea name="body" rows="2" placeholder="Add a note…" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+        <label class="flex items-center gap-1 text-xs text-slate-500"><input type="checkbox" name="internal_only" value="1" checked> Internal only</label>
+        <button class="bg-brand text-white px-4 py-1.5 rounded-lg text-sm w-full">Add note</button>
+      </form>
+      <ol class="space-y-3 text-sm max-h-96 overflow-y-auto">
+        {% for n in notes %}
+        <li class="border-l-2 border-slate-200 pl-3">
+          <div class="text-slate-700">{{ n.body }} {% if n.internal_only %}{{ badge('internal','slate') }}{% endif %}</div>
+          <div class="text-xs text-slate-400">{{ n.actor_name or 'system' }} · {{ n.created_at.strftime('%d %b %H:%M') if n.created_at }}</div>
+        </li>
+        {% else %}<p class="text-slate-400">No notes yet.</p>{% endfor %}
+      </ol>
+    </div>
+  </div>
+</div>
+{% endblock %}

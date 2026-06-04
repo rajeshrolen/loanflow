@@ -1,0 +1,39 @@
+{% extends "layouts/base.html" %}
+{% block body %}
+<div class="min-h-screen grid lg:grid-cols-2">
+  <div class="hidden lg:flex flex-col justify-between bg-gradient-to-br from-brand to-accent text-white p-12">
+    <div class="flex items-center gap-3">
+      <div class="h-11 w-11 rounded-xl bg-white/20 grid place-items-center text-2xl font-bold">L</div>
+      <span class="text-xl font-bold">DSA LoanFlow</span>
+    </div>
+    <div>
+      <h2 class="text-4xl font-extrabold leading-tight">Run your entire loan-sourcing business in one place.</h2>
+      <p class="mt-4 text-white/80 max-w-md">CRM, CIBIL checks, a configurable loan lifecycle, multi-bank comparison, document collection, and a borrower portal — built for Direct Selling Agents.</p>
+      <ul class="mt-6 space-y-2 text-white/90 text-sm">
+        <li>&#10003; Multi-tenant &amp; secure by design</li>
+        <li>&#10003; Configurable stages, forms &amp; dashboards</li>
+        <li>&#10003; Customer self-service portal</li>
+      </ul>
+    </div>
+    <p class="text-white/50 text-xs">Confidential — DSA LoanFlow Platform</p>
+  </div>
+  <div class="flex items-center justify-center p-6 sm:p-12">
+    <div class="w-full max-w-md">
+      <div class="lg:hidden flex items-center gap-2 mb-8">
+        <div class="h-10 w-10 rounded-xl bg-brand text-white grid place-items-center font-bold text-xl">L</div>
+        <span class="text-lg font-bold">DSA LoanFlow</span>
+      </div>
+      {% block auth_content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% macro field(name, label, type='text', value='', required=true, placeholder='') %}
+<label class="block">
+  <span class="text-sm font-medium text-slate-700">{{ label }}{% if required %} <span class="text-rose-500">*</span>{% endif %}</span>
+  <input type="{{ type }}" name="{{ name }}" value="{{ value }}" placeholder="{{ placeholder }}"
+         {{ 'required' if required }}
+         class="mt-1 w-full rounded-lg border-slate-300 border px-3 py-2.5 focus:ring-2 focus:ring-brand focus:border-brand outline-none">
+</label>
+{% endmacro %}

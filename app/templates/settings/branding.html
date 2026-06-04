@@ -1,0 +1,23 @@
+{% from "settings/_tabs.html" import tabs %}
+{% from "_macros.html" import input %}
+{% extends "layouts/app.html" %}
+{% block title %}Branding · {{ app_name }}{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+{{ tabs(tab) }}
+<form method="post" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ input('business_name', 'Business name', value=t.business_name, required=true) }}
+  <div class="mt-4">{{ input('logo_url', 'Logo URL', value=t.logo_url or '', placeholder='https://…/logo.png') }}</div>
+  <div class="grid grid-cols-2 gap-4 mt-4">
+    <label class="block"><span class="text-sm font-medium text-slate-700">Primary color</span>
+      <input type="color" name="brand_primary" value="{{ t.brand_primary }}" class="mt-1 h-11 w-full rounded-lg border border-slate-300"></label>
+    <label class="block"><span class="text-sm font-medium text-slate-700">Accent color</span>
+      <input type="color" name="brand_accent" value="{{ t.brand_accent }}" class="mt-1 h-11 w-full rounded-lg border border-slate-300"></label>
+  </div>
+  <div class="mt-4 p-4 rounded-lg" style="background: linear-gradient(135deg, {{ t.brand_primary }}, {{ t.brand_accent }})">
+    <span class="text-white font-semibold">Preview — your brand colors</span>
+  </div>
+  <button class="mt-6 bg-brand text-white px-5 py-2.5 rounded-lg font-semibold">Save branding</button>
+</form>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% from "_icons.html" import icon %}
+{% macro kpi(label, value, ic='', sub='', tone='brand') %}
+{% set tones = {
+  'brand':'from-brand to-accent',
+  'emerald':'from-emerald-500 to-emerald-400',
+  'amber':'from-amber-500 to-amber-400',
+  'rose':'from-rose-500 to-rose-400',
+  'violet':'from-violet-500 to-violet-400',
+  'sky':'from-sky-500 to-sky-400'
+} %}
+<div class="card card-hover p-5">
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <div class="text-sm font-medium text-slate-500 truncate">{{ label }}</div>
+      <div class="text-2xl font-extrabold text-slate-900 mt-1.5 tabular">{{ value }}</div>
+      {% if sub %}<div class="text-xs text-slate-400 mt-1">{{ sub }}</div>{% endif %}
+    </div>
+    {% if ic %}
+    <div class="shrink-0 h-11 w-11 rounded-xl grid place-items-center text-white shadow-sm bg-gradient-to-br {{ tones.get(tone,'from-brand to-accent') }}">
+      {{ icon(ic) }}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}

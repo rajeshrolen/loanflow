@@ -1,0 +1,31 @@
+{# Shared chrome for all report pages: tabs + filter bar + export/print.
+   Child templates set `report` and provide blocks: filters (optional), body, scripts. #}
+{% from "_macros.html" import date_filter %}
+{% extends "layouts/app.html" %}
+{% block title %}Reports · {{ app_name }}{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+{% block content %}
+
+<!-- report tabs -->
+<div class="flex gap-1 border-b border-slate-200 mb-5 overflow-x-auto no-print">
+  {% for ep, label in tabs %}
+  <a href="{{ url_for(ep) }}"
+     class="px-4 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap {{ 'border-brand text-brand' if report == ep.split('.')[1] or (report=='overview' and ep=='reports.index') else 'border-transparent text-slate-500 hover:text-slate-700' }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<!-- filter + actions bar -->
+<form method="get" class="card p-3 mb-6 flex flex-wrap gap-2 items-end no-print">
+  {{ date_filter(df) }}
+  {% block filters %}{% endblock %}
+  <button class="btn btn-primary">Apply</button>
+  <div class="ml-auto flex gap-2">
+    {% block export %}{% endblock %}
+    <button type="button" onclick="window.print()" class="btn btn-secondary">&#128424; Print / PDF</button>
+  </div>
+</form>
+
+{% block report_body %}{% endblock %}
+{% endblock %}
+
+{% block scripts %}{% block report_scripts %}{% endblock %}{% endblock %}

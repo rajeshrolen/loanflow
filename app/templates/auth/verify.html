@@ -1,0 +1,19 @@
+{% from "auth/_auth_base.html" import field %}
+{% extends "auth/_auth_base.html" %}
+{% block title %}Verify account · {{ app_name }}{% endblock %}
+{% block auth_content %}
+<h1 class="text-2xl font-bold text-slate-900">Verify your account</h1>
+<p class="text-slate-500 mt-1">We sent codes to <b>{{ user.email }}</b>{% if user.mobile %} and <b>{{ user.mobile }}</b>{% endif %}.</p>
+{% if dev_mode %}
+<div class="mt-4 bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg p-3">
+  <b>Dev mode:</b> latest code is <span class="font-mono font-bold">{{ dev_mode }}</span> (also printed to the server console).
+</div>
+{% endif %}
+<form method="post" class="mt-6 space-y-4">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ field('email_code', 'Email code', 'text', placeholder='6-digit code') }}
+  {% if user.mobile %}{{ field('sms_code', 'Mobile code', 'text', placeholder='6-digit code') }}{% endif %}
+  <button class="btn btn-primary w-full py-3">Verify &amp; continue</button>
+</form>
+<p class="mt-4 text-sm text-center"><a href="{{ url_for('auth.verify_resend') }}" class="text-brand hover:underline">Resend codes</a></p>
+{% endblock %}

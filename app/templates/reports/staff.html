@@ -1,0 +1,38 @@
+{% from "reports/_filters.html" import type_owner, kpi %}
+{% extends "reports/_layout.html" %}
+{% block filters %}{{ type_owner(ltype, owner, loan_types, staff_options) }}{% endblock %}
+{% block export %}
+<a href="{{ url_for('reports.staff_csv', **request.args) }}" class="btn btn-secondary">&#8681; Export CSV</a>
+{% endblock %}
+{% block report_body %}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  {{ kpi('Total Loans', totals.loans) }}
+  {{ kpi('Disbursed', totals.disbursed) }}
+  {{ kpi('Disbursed Value', totals.value|inr) }}
+  {{ kpi('Commission', totals.commission|inr) }}
+</div>
+
+<div class="card overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Staff</th><th>Loans</th><th>Active</th><th>Disbursed</th>
+      <th>Disbursed Value</th><th>Commission</th><th>Conversion</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="font-medium">{{ r.name }}</td>
+        <td class="tabular">{{ r.loans }}</td>
+        <td class="tabular text-slate-500">{{ r.active }}</td>
+        <td class="tabular">{{ r.disbursed }}</td>
+        <td class="tabular font-semibold">{{ r.value|inr }}</td>
+        <td class="tabular text-emerald-600 font-semibold">{{ r.commission|inr }}</td>
+        <td><div class="flex items-center gap-2">
+          <div class="h-2 w-16 bg-slate-100 rounded-full overflow-hidden"><div class="h-full" style="width: {{ [r.conv,100]|min }}%; background-image:linear-gradient(90deg,rgb(var(--brand-rgb)),rgb(var(--accent-rgb)))"></div></div>
+          <span class="tabular text-sm">{{ r.conv }}%</span></div></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="px-5 py-12 text-center text-slate-400">No staff activity in this period.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% from "_macros.html" import input, textarea, select, money_field %}
+{% from "crm/_cf.html" import custom_fields %}
+{% extends "layouts/app.html" %}
+{% block title %}{{ 'Edit' if customer else 'New' }} Customer · {{ app_name }}{% endblock %}
+{% block page_title %}{{ 'Edit Customer' if customer else 'New Customer' }}{% endblock %}
+{% block content %}
+<form method="post" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-3xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid sm:grid-cols-2 gap-4">
+    {{ input('name', 'Full name', value=customer.name if customer else '', required=true) }}
+    {{ input('mobile', 'Mobile', 'tel', customer.mobile if customer else '') }}
+    {{ input('email', 'Email', 'email', customer.email if customer else '') }}
+    {{ input('pan', 'PAN', value=customer.pan if customer else '', placeholder='ABCDE1234F') }}
+    {{ input('dob', 'Date of birth', 'date', (customer.dob.isoformat() if customer and customer.dob else '')) }}
+    {{ select('employment_type', 'Employment', employment_types, customer.employment_type if customer else '', blank='—') }}
+    {{ input('employer', 'Employer / Business', value=customer.employer if customer else '') }}
+    {{ money_field('monthly_income', 'Monthly income', customer.monthly_income if customer else '') }}
+    {{ input('lead_source', 'Lead source', value=customer.lead_source if customer else '', placeholder='Referral, Website…') }}
+    {{ input('tags', 'Tags', value=customer.tags if customer else '', placeholder='comma,separated') }}
+    {{ select('pipeline_stage', 'Pipeline stage', stages, customer.pipeline_stage if customer else 'New') }}
+    <label class="block">
+      <span class="text-sm font-medium text-slate-700">Owner</span>
+      <select name="owner_id" class="mt-1 select">
+        <option value="">Unassigned</option>
+        {% set cur_owner = customer.owner_id if customer else current_user.id %}
+        {% for s in staff %}
+          <option value="{{ s.id }}" {{ 'selected' if s.id == cur_owner }}>{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="mt-4">{{ textarea('address', 'Address', customer.address if customer else '') }}</div>
+  {{ custom_fields(cfdefs, cfvals) }}
+  <div class="flex gap-2 mt-6">
+    <button class="btn btn-primary">{{ 'Save changes' if customer else 'Create customer' }}</button>
+    <a href="{{ url_for('crm.view', cid=customer.id) if customer else url_for('crm.index') }}" class="px-5 py-2.5 rounded-lg border border-slate-300 font-medium">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% from "_macros.html" import btn, badge %}
+{% extends "layouts/app.html" %}
+{% block title %}Plans · {{ app_name }}{% endblock %}
+{% block page_title %}Subscription Plans{% endblock %}
+{% block content %}
+<div class="flex justify-end mb-4">{{ btn('New Plan', url_for('admin.plan_edit'), 'primary', '&#43;') }}</div>
+<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+  {% for p in plans %}
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-lg">{{ p.name }}</h3>
+      {{ badge('active' if p.is_active else 'retired', 'emerald' if p.is_active else 'slate') }}
+    </div>
+    <div class="mt-2 text-3xl font-extrabold">{{ p.price_monthly|inr }}<span class="text-sm font-normal text-slate-400">/mo</span></div>
+    <p class="text-sm text-slate-500 mt-1">{{ p.description }}</p>
+    <ul class="mt-4 space-y-1 text-sm text-slate-600">
+      <li>✓ {{ p.max_users }} users · {{ p.max_customers }} customers</li>
+      <li>✓ {{ p.credit_check_quota }} credit checks/mo</li>
+      {% if p.trial_days %}<li>✓ {{ p.trial_days }}-day trial</li>{% endif %}
+    </ul>
+    <div class="flex gap-2 mt-4 text-sm">
+      <a href="{{ url_for('admin.plan_edit', pid=p.id) }}" class="text-brand font-medium">Edit</a>
+      <a href="{{ url_for('admin.plan_retire', pid=p.id) }}" class="text-slate-500">{{ 'Activate' if not p.is_active else 'Retire' }}</a>
+    </div>
+  </div>
+  {% else %}
+  <p class="text-slate-400">No plans configured.</p>
+  {% endfor %}
+</div>
+{% endblock %}

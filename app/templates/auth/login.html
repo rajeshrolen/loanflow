@@ -1,0 +1,67 @@
+{% extends "auth/_auth_base.html" %}
+{% block title %}Sign in · {{ app_name }}{% endblock %}
+{% block auth_content %}
+<h1 class="text-2xl font-bold text-slate-900">Welcome back</h1>
+<p class="text-slate-500 mt-1">Sign in to your LoanFlow workspace.</p>
+
+<form method="post" class="mt-8 space-y-4">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="block">
+    <span class="text-sm font-medium text-slate-700">Email <span class="text-rose-500">*</span></span>
+    <input id="login_email" type="email" name="email" value="{{ email or '' }}" required
+           class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-brand focus:border-brand outline-none">
+  </label>
+  <label class="block">
+    <span class="text-sm font-medium text-slate-700">Password <span class="text-rose-500">*</span></span>
+    <input id="login_password" type="password" name="password" value="{{ password or '' }}" required
+           class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-brand focus:border-brand outline-none">
+  </label>
+  <div class="flex justify-between items-center text-sm">
+    <span></span>
+    <a href="{{ url_for('auth.forgot') }}" class="text-brand hover:underline">Forgot password?</a>
+  </div>
+  <button class="btn btn-primary w-full py-3">Sign in</button>
+
+  {% if dev_prefill and demo_accounts %}
+  <div class="mt-4 border-t border-dashed border-slate-200 pt-4">
+    <p class="text-xs font-medium text-slate-400 uppercase tracking-wide mb-2">Dev quick login</p>
+    <div class="grid grid-cols-2 gap-2">
+      {% for a in demo_accounts %}
+      <button type="button"
+              data-email="{{ a.email }}" data-password="{{ a.password }}"
+              data-submit="0"
+              class="quick-login text-xs border border-slate-200 rounded-lg px-3 py-2 hover:border-brand hover:bg-brand/5 text-left">
+        <span class="block font-semibold text-slate-700">{{ a.label }}</span>
+        <span class="block text-slate-400 truncate">{{ a.email }}</span>
+      </button>
+      {% endfor %}
+    </div>
+    <p class="text-[11px] text-slate-400 mt-2">Click a role to fill the form (double-click to sign in instantly).
+      Run <code class="bg-slate-100 px-1 rounded">manage.py demo</code> to create these accounts.</p>
+  </div>
+  {% endif %}
+</form>
+
+{% if dev_prefill and demo_accounts %}
+<script>
+(function () {
+  var emailEl = document.getElementById('login_email');
+  var pwEl = document.getElementById('login_password');
+  document.querySelectorAll('.quick-login').forEach(function (btn) {
+    // single click fills the form
+    btn.addEventListener('click', function () {
+      emailEl.value = btn.getAttribute('data-email');
+      pwEl.value = btn.getAttribute('data-password');
+      emailEl.focus();
+    });
+    // double click fills + submits
+    btn.addEventListener('dblclick', function () {
+      emailEl.value = btn.getAttribute('data-email');
+      pwEl.value = btn.getAttribute('data-password');
+      btn.closest('form').submit();
+    });
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

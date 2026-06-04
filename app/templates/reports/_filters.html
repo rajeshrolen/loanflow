@@ -1,0 +1,26 @@
+{# Reusable type + owner select filters for report filter bars. #}
+{% macro type_owner(ltype, owner, loan_types, staff_options) %}
+<label class="block"><span class="text-xs text-slate-500">Loan type</span>
+  <select name="type" class="select block mt-0.5">
+    <option value="">All types</option>
+    {% for t in loan_types %}<option value="{{ t }}" {{ 'selected' if t==ltype }}>{{ t }}</option>{% endfor %}
+  </select></label>
+<label class="block"><span class="text-xs text-slate-500">Owner</span>
+  <select name="owner" class="select block mt-0.5">
+    <option value="">Everyone</option>
+    {% for s in staff_options %}<option value="{{ s.id }}" {{ 'selected' if owner|string==s.id|string }}>{{ s.name }}</option>{% endfor %}
+  </select></label>
+{% endmacro %}
+
+{% macro owner_only(owner, staff_options) %}
+<label class="block"><span class="text-xs text-slate-500">Owner</span>
+  <select name="owner" class="select block mt-0.5">
+    <option value="">Everyone</option>
+    {% for s in staff_options %}<option value="{{ s.id }}" {{ 'selected' if owner|string==s.id|string }}>{{ s.name }}</option>{% endfor %}
+  </select></label>
+{% endmacro %}
+
+{% macro kpi(label, value) %}
+<div class="card p-5"><div class="text-sm text-slate-500">{{ label }}</div>
+  <div class="text-2xl font-extrabold text-slate-900 mt-1 tabular">{{ value }}</div></div>
+{% endmacro %}

@@ -1,0 +1,39 @@
+{% from "_macros.html" import date_filter %}
+{% extends "layouts/app.html" %}
+{% block title %}Audit Log · {{ app_name }}{% endblock %}
+{% block page_title %}Platform Audit Log{% endblock %}
+{% block content %}
+<form method="get" class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 mb-4 flex flex-wrap gap-2 items-end">
+  <label class="block"><span class="text-xs text-slate-500">Action</span>
+    <select name="action" class="block mt-0.5 select">
+      <option value="">All actions</option>
+      {% for p in prefixes %}<option value="{{ p }}" {{ 'selected' if p==action }}>{{ p }}</option>{% endfor %}
+    </select></label>
+  {{ date_filter(df) }}
+  <button class="btn btn-primary">Filter</button>
+  <a href="{{ url_for('admin.audit') }}" class="text-slate-500 text-sm px-2 py-2">Reset</a>
+  <a href="{{ url_for('admin.audit_csv', **request.args) }}" class="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm border border-slate-300 text-slate-700 hover:bg-slate-50">&#8681; Export CSV</a>
+</form>
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="text-slate-500 text-left"><tr>
+      <th class="px-5 py-3">When</th><th class="px-5 py-3">Actor</th>
+      <th class="px-5 py-3">Action</th><th class="px-5 py-3">Entity</th>
+      <th class="px-5 py-3">Detail</th><th class="px-5 py-3">IP</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr class="border-t border-slate-100">
+        <td class="px-5 py-2 text-slate-500 whitespace-nowrap">{{ r.created_at.strftime('%d %b %H:%M') if r.created_at }}</td>
+        <td class="px-5 py-2">{{ r.actor_name or 'system' }}</td>
+        <td class="px-5 py-2"><span class="font-mono text-xs bg-slate-100 px-2 py-0.5 rounded">{{ r.action }}</span></td>
+        <td class="px-5 py-2 text-slate-500">{{ r.entity_type }}{% if r.entity_id %} #{{ r.entity_id }}{% endif %}</td>
+        <td class="px-5 py-2 text-slate-500">{{ r.detail or '' }}</td>
+        <td class="px-5 py-2 text-slate-400">{{ r.ip or '' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="px-5 py-10 text-center text-slate-400">No audit entries match these filters.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

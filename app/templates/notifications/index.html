@@ -1,0 +1,24 @@
+{% extends "layouts/app.html" %}
+{% block title %}Notifications · {{ app_name }}{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block content %}
+<div class="flex justify-end mb-4">
+  <a href="{{ url_for('notifications.read_all') }}" class="text-sm text-brand font-medium">Mark all as read</a>
+</div>
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm divide-y divide-slate-100">
+  {% for n in items %}
+  <a href="{{ url_for('notifications.read', nid=n.id) }}"
+     class="flex items-start gap-3 px-5 py-4 hover:bg-slate-50 {{ '' if n.read else 'bg-sky-50/50' }}">
+    <span class="text-xl">&#128276;</span>
+    <div class="flex-1">
+      <div class="font-medium text-slate-800">{{ n.title }}</div>
+      {% if n.body %}<div class="text-sm text-slate-500">{{ n.body }}</div>{% endif %}
+      <div class="text-xs text-slate-400 mt-1">{{ n.created_at.strftime('%d %b %Y, %H:%M') if n.created_at }}</div>
+    </div>
+    {% if not n.read %}<span class="h-2 w-2 rounded-full bg-sky-500 mt-2"></span>{% endif %}
+  </a>
+  {% else %}
+  <div class="px-5 py-12 text-center text-slate-400">No notifications yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}

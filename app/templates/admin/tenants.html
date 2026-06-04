@@ -1,0 +1,33 @@
+{% extends "layouts/app.html" %}
+{% block title %}Tenants · {{ app_name }}{% endblock %}
+{% block page_title %}Tenants{% endblock %}
+{% block content %}
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="text-slate-500 text-left"><tr>
+      <th class="px-5 py-3">Business</th><th class="px-5 py-3">Owner</th>
+      <th class="px-5 py-3">Plan</th><th class="px-5 py-3">Status</th>
+      <th class="px-5 py-3">Joined</th><th class="px-5 py-3 text-right">Actions</th></tr></thead>
+    <tbody>
+      {% for t in tenants %}
+      {% set s = subs.get(t.id) %}
+      <tr class="border-t border-slate-100">
+        <td class="px-5 py-3 font-medium">{{ t.business_name }}<div class="text-xs text-slate-400">{{ t.contact_email }}</div></td>
+        <td class="px-5 py-3 text-slate-500">{{ t.owner_name or '—' }}</td>
+        <td class="px-5 py-3 text-slate-500">{{ s.status if s else '—' }}</td>
+        <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full text-xs
+          {{ {'active':'bg-emerald-100 text-emerald-700','suspended':'bg-amber-100 text-amber-700','deleted':'bg-rose-100 text-rose-700'}.get(t.status,'bg-slate-100') }}">{{ t.status }}</span></td>
+        <td class="px-5 py-3 text-slate-500">{{ t.created_at.strftime('%d %b %Y') if t.created_at }}</td>
+        <td class="px-5 py-3 text-right space-x-2">
+          <a href="{{ url_for('admin.impersonate', tid=t.id) }}" class="text-sky-600">Impersonate</a>
+          {% if t.status != 'active' %}<a href="{{ url_for('admin.tenant_status', tid=t.id, action='activate') }}" class="text-emerald-600">Activate</a>{% endif %}
+          {% if t.status == 'active' %}<a href="{{ url_for('admin.tenant_status', tid=t.id, action='suspend') }}" class="text-amber-600">Suspend</a>{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="px-5 py-10 text-center text-slate-400">No tenants yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

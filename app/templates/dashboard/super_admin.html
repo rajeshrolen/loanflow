@@ -1,0 +1,38 @@
+{% from "dashboard/_kpi.html" import kpi %}
+{% extends "layouts/app.html" %}
+{% block title %}Platform Dashboard · {{ app_name }}{% endblock %}
+{% block page_title %}Platform Overview{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h2 class="text-2xl font-extrabold text-slate-900">Platform Overview</h2>
+  <p class="text-slate-500 text-sm mt-0.5">Tenant health and revenue at a glance.</p>
+</div>
+<div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+  {{ kpi('Total Tenants', kpis.total_tenants, 'building', tone='brand') }}
+  {{ kpi('Active', kpis.active_tenants, 'check', tone='emerald') }}
+  {{ kpi('On Trial', kpis.trials, 'card', tone='amber') }}
+  {{ kpi('Paying', kpis.paying, 'card', tone='violet') }}
+  {{ kpi('MRR', kpis.mrr|inr, 'chart', tone='emerald') }}
+</div>
+<div class="card mt-6 overflow-hidden">
+  <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+    <h3 class="font-semibold text-slate-800">Recent Tenants</h3>
+    <a href="{{ url_for('admin.tenants') }}" class="text-brand text-sm font-semibold hover:underline">View all &rarr;</a>
+  </div>
+  <table class="data-table">
+    <thead><tr><th>Business</th><th>Contact</th><th>Status</th><th>Joined</th></tr></thead>
+    <tbody>
+      {% for t in recent %}
+      <tr>
+        <td class="font-semibold text-slate-800">{{ t.business_name }}</td>
+        <td class="text-slate-500">{{ t.contact_email }}</td>
+        <td><span class="chip {{ 'bg-emerald-100 text-emerald-700' if t.status=='active' else 'bg-rose-100 text-rose-700' }}">{{ t.status }}</span></td>
+        <td class="text-slate-500">{{ t.created_at.strftime('%d %b %Y') if t.created_at }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="px-5 py-10 text-center text-slate-400">No tenants yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

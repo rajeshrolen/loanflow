@@ -1,0 +1,10 @@
+{% macro tabs(active) %}
+<div class="flex gap-1 border-b border-slate-200 mb-6 overflow-x-auto">
+  {% set items = [('branding','Branding','settings.branding'), ('team','Team','settings.team'),
+                  ('workflow','Workflow','settings.workflow'), ('fields','Custom Fields','settings.fields'),
+                  ('security','Security','settings.security')] %}
+  {% for key, label, ep in items %}
+  <a href="{{ url_for(ep) }}" class="px-4 py-2.5 text-sm font-medium border-b-2 {{ 'border-brand text-brand' if active==key else 'border-transparent text-slate-500 hover:text-slate-700' }}">{{ label }}</a>
+  {% endfor %}
+</div>
+{% endmacro %}

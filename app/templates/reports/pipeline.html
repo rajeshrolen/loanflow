@@ -1,0 +1,70 @@
+{% from "reports/_filters.html" import type_owner, kpi %}
+{% from "_macros.html" import badge %}
+{% extends "reports/_layout.html" %}
+{% block filters %}{{ type_owner(ltype, owner, loan_types, staff_options) }}{% endblock %}
+{% block export %}
+<a href="{{ url_for('reports.pipeline_csv', **request.args) }}" class="btn btn-secondary">&#8681; Export CSV</a>
+{% endblock %}
+{% block report_body %}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  {{ kpi('Total Loans', total) }}
+  {{ kpi('Active', status.get('active', 0)) }}
+  {{ kpi('Conversion', conversion ~ '%') }}
+  {{ kpi('Stale (14d+)', stale|length) }}
+</div>
+
+<div class="grid lg:grid-cols-2 gap-6 mb-6">
+  <!-- funnel with conversion -->
+  <div class="card p-5">
+    <h3 class="font-semibold text-slate-800 mb-4">Stage Funnel</h3>
+    <div class="space-y-2.5">
+      {% for s in funnel %}
+      <div>
+        <div class="flex justify-between text-sm mb-1">
+          <span class="text-slate-600">{{ s.name }}</span>
+          <span class="text-slate-400 tabular">{{ s.count }} · {{ s.pct }}%</span>
+        </div>
+        <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div class="h-full rounded-full" style="width: {{ s.pct }}%; background-image:linear-gradient(90deg,rgb(var(--brand-rgb)),rgb(var(--accent-rgb)))"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <!-- aging buckets -->
+  <div class="card p-5">
+    <h3 class="font-semibold text-slate-800 mb-4">Active Loan Aging</h3>
+    <div class="grid grid-cols-2 gap-3">
+      {% for label, count in aging.items() %}
+      {% set tone = {'0-7d':'emerald','8-14d':'sky','15-30d':'amber','30d+':'rose'}[label] %}
+      <div class="rounded-xl border border-slate-100 p-4">
+        <div class="text-2xl font-extrabold tabular text-{{ tone }}-600">{{ count }}</div>
+        <div class="text-xs text-slate-500 mt-0.5">{{ label }} in stage</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- stale loans needing attention -->
+<div class="card overflow-x-auto">
+  <div class="px-5 py-3.5 border-b border-slate-100"><h3 class="font-semibold text-slate-800">Loans Needing Attention <span class="text-slate-400 font-normal">(no update in 14+ days)</span></h3></div>
+  <table class="data-table">
+    <thead><tr><th>Ref</th><th>Customer</th><th>Type</th><th>Stage</th><th>Idle</th><th></th></tr></thead>
+    <tbody>
+      {% for r in stale %}
+      <tr>
+        <td class="font-mono text-xs">{{ r.loan.ref_no }}</td>
+        <td class="font-medium">{{ cust[r.loan.customer_id].name if r.loan.customer_id in cust else '—' }}</td>
+        <td>{{ r.loan.loan_type }}</td>
+        <td class="text-slate-600">{{ r.stage }}</td>
+        <td>{{ badge(r.days ~ ' days', 'rose' if r.days>=30 else 'amber') }}</td>
+        <td class="text-right"><a href="{{ url_for('loans.view', lid=r.loan.id) }}" class="text-brand text-sm font-medium">Open →</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="px-5 py-12 text-center text-slate-400">Nothing stale — your pipeline is moving well. 🎉</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

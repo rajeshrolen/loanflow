@@ -1,0 +1,131 @@
+{% from "_macros.html" import btn, stage_badge, badge %}
+{% extends "layouts/app.html" %}
+{% block title %}{{ c.name }} · {{ app_name }}{% endblock %}
+{% block page_title %}{{ c.name }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <div class="flex items-center gap-3">
+    <div class="h-12 w-12 rounded-full bg-accent text-white grid place-items-center text-lg font-bold">{{ c.name[0]|upper }}</div>
+    <div>
+      <h2 class="text-xl font-bold text-slate-900">{{ c.name }} {{ stage_badge(c.pipeline_stage) }}</h2>
+      <p class="text-sm text-slate-500">{{ c.mobile or '' }}{% if c.email %} · {{ c.email }}{% endif %}</p>
+    </div>
+  </div>
+  <div class="flex items-center gap-2">
+    {{ btn('Edit', url_for('crm.edit', cid=c.id), 'secondary', '&#9998;') }}
+    {{ btn('New Loan', url_for('loans.new', customer_id=c.id), 'primary', '&#43;') }}
+    {{ btn('Credit Check', url_for('credit.new', cid=c.id), 'secondary', '&#128202;') }}
+    {{ btn('Restore' if c.archived else 'Archive', url_for('crm.archive', cid=c.id), 'ghost') }}
+  </div>
+</div>
+
+<div class="grid lg:grid-cols-3 gap-6">
+  <!-- left: profile + quick forms -->
+  <div class="space-y-6">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+      <h3 class="font-semibold text-slate-800 mb-3">Profile</h3>
+      <dl class="text-sm space-y-2">
+        {% for label, val in [('PAN', c.pan), ('DOB', c.dob), ('Employment', c.employment_type),
+          ('Employer', c.employer), ('Monthly income', (c.monthly_income|inr if c.monthly_income else None)),
+          ('Lead source', c.lead_source), ('Tags', c.tags), ('Address', c.address)] %}
+          {% if val %}<div class="flex justify-between gap-3"><dt class="text-slate-500">{{ label }}</dt><dd class="text-slate-800 text-right">{{ val }}</dd></div>{% endif %}
+        {% endfor %}
+        {% for d in cfdefs %}{% if cfvals.get(d.id) %}
+          <div class="flex justify-between gap-3"><dt class="text-slate-500">{{ d.label }}</dt><dd class="text-slate-800 text-right">{{ cfvals.get(d.id) }}</dd></div>
+        {% endif %}{% endfor %}
+      </dl>
+      <form method="post" action="{{ url_for('crm.assign', cid=c.id) }}" class="mt-4 flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="owner_id" class="select">
+          {% for s in staff %}<option value="{{ s.id }}" {{ 'selected' if s.id==c.owner_id }}>{{ s.name }}</option>{% endfor %}
+        </select>
+        <button class="text-sm bg-slate-100 px-3 rounded-lg">Assign</button>
+      </form>
+      <form method="post" action="{{ url_for('crm.set_stage', cid=c.id) }}" class="mt-2 flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="pipeline_stage" class="select">
+          {% for s in stages %}<option value="{{ s }}" {{ 'selected' if s==c.pipeline_stage }}>{{ s }}</option>{% endfor %}
+        </select>
+        <button class="text-sm bg-slate-100 px-3 rounded-lg">Move</button>
+      </form>
+      <form method="post" action="{{ url_for('crm.provision_portal', cid=c.id) }}" class="mt-3 pt-3 border-t border-slate-100">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="w-full text-sm border border-brand text-brand rounded-lg py-1.5 hover:bg-brand/5">
+          {{ '🔄 Reset portal access' if c.portal_enabled else '🔑 Enable borrower portal' }}</button>
+        {% if c.portal_enabled %}<p class="text-xs text-emerald-600 mt-1 text-center">Portal active for {{ c.email }}</p>{% endif %}
+      </form>
+    </div>
+
+    <!-- tasks -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+      <h3 class="font-semibold text-slate-800 mb-3">Follow-ups</h3>
+      <div class="space-y-2">
+        {% for t in tasks %}
+        <div class="flex items-start gap-2 text-sm {{ 'opacity-50 line-through' if t.done }}">
+          <a href="{{ url_for('crm.complete_task', tid_=t.id) }}" class="mt-0.5">{{ '☑' if t.done else '☐' }}</a>
+          <div class="flex-1"><div>{{ t.title }}</div>
+            {% if t.due_date %}<div class="text-xs text-slate-400">due {{ t.due_date.strftime('%d %b') }}</div>{% endif %}</div>
+        </div>
+        {% else %}<p class="text-sm text-slate-400">No tasks.</p>{% endfor %}
+      </div>
+      <form method="post" action="{{ url_for('crm.add_task', cid=c.id) }}" class="mt-3 space-y-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input name="title" placeholder="Add a follow-up…" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <div class="flex gap-2">
+          <input type="date" name="due_date" class="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+          <button class="bg-brand text-white px-4 rounded-lg text-sm">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- middle: loans + credit -->
+  <div class="space-y-6">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+      <h3 class="font-semibold text-slate-800 mb-3">Loans</h3>
+      {% for l in loans %}
+      <a href="{{ url_for('loans.view', lid=l.id) }}" class="block border border-slate-100 rounded-lg p-3 mb-2 hover:border-brand">
+        <div class="flex justify-between"><span class="font-medium">{{ l.loan_type }} · {{ l.amount|inr if l.amount }}</span>
+          {{ badge(l.status, 'emerald' if l.status=='active' else 'slate') }}</div>
+        <div class="text-xs text-slate-400">{{ l.ref_no }} · stage {{ l.current_stage_seq }}</div>
+      </a>
+      {% else %}<p class="text-sm text-slate-400">No loans yet.</p>{% endfor %}
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+      <h3 class="font-semibold text-slate-800 mb-3">Credit Reports</h3>
+      {% for r in reports %}
+      <div class="flex justify-between items-center border border-slate-100 rounded-lg p-3 mb-2">
+        <div><span class="font-bold text-lg">{{ r.score or '—' }}</span>
+          <span class="text-xs text-slate-400 ml-1">{{ r.bureau }}</span></div>
+        {{ badge(r.score_band or 'NA', {'Excellent':'emerald','Good':'sky','Fair':'amber','Poor':'rose'}.get(r.score_band,'slate')) }}
+      </div>
+      {% else %}<p class="text-sm text-slate-400">No credit checks. <a href="{{ url_for('credit.new', cid=c.id) }}" class="text-brand">Run one →</a></p>{% endfor %}
+    </div>
+  </div>
+
+  <!-- right: activity timeline -->
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+    <h3 class="font-semibold text-slate-800 mb-3">Activity Timeline</h3>
+    <form method="post" action="{{ url_for('crm.add_activity', cid=c.id) }}" class="mb-4 space-y-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="flex gap-2">
+        <select name="type" class="select">
+          <option value="note">Note</option><option value="call">Call</option><option value="email">Email</option>
+        </select>
+        <input name="summary" placeholder="What happened?" required class="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+      </div>
+      <button class="bg-brand text-white px-4 py-1.5 rounded-lg text-sm w-full">Log activity</button>
+    </form>
+    <ol class="relative border-l border-slate-200 ml-2 space-y-4">
+      {% for a in c.activities %}
+      <li class="ml-4">
+        <span class="absolute -left-1.5 h-3 w-3 rounded-full bg-brand"></span>
+        <div class="text-sm font-medium text-slate-800">{{ a.summary }}</div>
+        {% if a.body %}<div class="text-sm text-slate-500">{{ a.body }}</div>{% endif %}
+        <div class="text-xs text-slate-400">{{ a.actor_name or 'system' }} · {{ a.created_at.strftime('%d %b %Y, %H:%M') if a.created_at }} · {{ a.type }}</div>
+      </li>
+      {% else %}<p class="text-sm text-slate-400 ml-4">No activity yet.</p>{% endfor %}
+    </ol>
+  </div>
+</div>
+{% endblock %}

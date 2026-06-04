@@ -1,0 +1,175 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   DSA LoanFlow — Design Tokens
+   Premium light fintech theme. Brand colors are tenant-driven
+   via --brand-rgb / --accent-rgb (set inline per request).
+   ============================================================ */
+:root {
+  --brand-rgb: 37 99 235;    /* #2563eb default — refined indigo-blue */
+  --accent-rgb: 14 165 233;  /* #0ea5e9 */
+
+  /* surfaces */
+  --surface: 255 255 255;
+  --canvas: 248 250 252;     /* slate-50 */
+
+  /* radii */
+  --r-sm: 0.5rem;
+  --r-md: 0.75rem;
+  --r-lg: 1rem;
+  --r-xl: 1.25rem;
+
+  /* shadow scale — soft, layered, fintech-grade */
+  --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04);
+  --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 6px -2px rgb(15 23 42 / 0.05);
+  --shadow-lg: 0 12px 28px -6px rgb(15 23 42 / 0.12), 0 6px 12px -6px rgb(15 23 42 / 0.08);
+  --shadow-brand: 0 8px 24px -6px rgb(var(--brand-rgb) / 0.35);
+}
+
+[x-cloak] { display: none !important; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background:
+    radial-gradient(1200px 600px at 100% -10%, rgb(var(--accent-rgb) / 0.06), transparent 60%),
+    radial-gradient(1000px 500px at -10% 0%, rgb(var(--brand-rgb) / 0.06), transparent 55%),
+    rgb(var(--canvas));
+  background-attachment: fixed;
+}
+
+/* tabular numerals for data/money alignment */
+.tabular { font-variant-numeric: tabular-nums; }
+
+@layer components {
+  /* ---------- Cards ---------- */
+  .card {
+    @apply bg-white rounded-2xl border border-slate-200/70;
+    box-shadow: var(--shadow-sm);
+  }
+  .card-hover {
+    transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease;
+  }
+  .card-hover:hover {
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+    border-color: rgb(var(--brand-rgb) / 0.25);
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 font-semibold rounded-xl
+           px-4 py-2.5 text-sm transition-all duration-150 select-none;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary {
+    color: #fff;
+    background-image: linear-gradient(135deg, rgb(var(--brand-rgb)), rgb(var(--accent-rgb)));
+    box-shadow: var(--shadow-brand);
+  }
+  .btn-primary:hover { filter: brightness(1.05); box-shadow: 0 10px 28px -6px rgb(var(--brand-rgb) / 0.45); }
+  .btn-secondary {
+    @apply bg-white text-slate-700 border border-slate-300;
+    box-shadow: var(--shadow-xs);
+  }
+  .btn-secondary:hover { @apply bg-slate-50 border-slate-400; }
+  .btn-ghost { @apply text-slate-600 hover:bg-slate-100; }
+  .btn-danger { @apply text-white; background-image: linear-gradient(135deg,#e11d48,#f43f5e); }
+
+  /* ---------- Inputs ---------- */
+  .input {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm
+           text-slate-800 placeholder:text-slate-400 transition-all duration-150 outline-none;
+  }
+  .input:focus {
+    border-color: rgb(var(--brand-rgb));
+    box-shadow: 0 0 0 4px rgb(var(--brand-rgb) / 0.12);
+  }
+
+  /* ---------- Selects (custom chevron, no native arrow) ---------- */
+  .select {
+    @apply rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-700
+           pl-3.5 pr-9 py-2.5 transition-all duration-150 outline-none cursor-pointer;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    background-size: 1rem;
+  }
+  .select:hover { @apply border-slate-400; }
+  .select:focus {
+    border-color: rgb(var(--brand-rgb));
+    box-shadow: 0 0 0 4px rgb(var(--brand-rgb) / 0.12);
+  }
+  /* tidy up native option list where supported */
+  .select option { @apply text-slate-700; }
+
+  /* ---------- Badges ---------- */
+  .chip {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  /* ---------- Nav links ---------- */
+  .nav-link {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium
+           text-slate-500 transition-all duration-150 relative;
+  }
+  .nav-link:hover { @apply bg-slate-100 text-slate-800; }
+  .nav-link.active {
+    color: #fff;
+    background-image: linear-gradient(135deg, rgb(var(--brand-rgb)), rgb(var(--accent-rgb)));
+    box-shadow: var(--shadow-brand);
+  }
+
+  /* ---------- Glassy header ---------- */
+  .glass {
+    background: rgb(255 255 255 / 0.72);
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+  }
+
+  /* ---------- Table ---------- */
+  .data-table { @apply w-full text-sm; }
+  .data-table thead th {
+    @apply px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-400;
+  }
+  .data-table tbody tr { @apply border-t border-slate-100 transition-colors; }
+  .data-table tbody tr:hover { @apply bg-slate-50/80; }
+  .data-table td { @apply px-5 py-3.5; }
+
+  /* gradient text for hero/brand accents */
+  .text-gradient {
+    background-image: linear-gradient(135deg, rgb(var(--brand-rgb)), rgb(var(--accent-rgb)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* subtle entrance for cards/sections */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-rise { animation: rise .35s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* print: clean reports */
+@media print {
+  aside, header, .no-print { display: none !important; }
+  .lg\:ml-64 { margin-left: 0 !important; }
+  body { background: #fff !important; }
+  .card { box-shadow: none !important; border-color: #e2e8f0 !important; }
+}

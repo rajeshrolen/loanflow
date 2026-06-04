@@ -1,0 +1,94 @@
+{% from "dashboard/_kpi.html" import kpi %}
+{% from "_macros.html" import date_filter %}
+{% from "_icons.html" import icon %}
+{% extends "layouts/app.html" %}
+{% block title %}Dashboard · {{ app_name }}{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="flex flex-wrap items-end justify-between gap-3 mb-6">
+  <div>
+    <h2 class="text-2xl font-extrabold text-slate-900">Welcome back, {{ current_user.name.split(' ')[0] }}</h2>
+    <p class="text-slate-500 text-sm mt-0.5">Here's what's happening across your loan business.</p>
+  </div>
+  {% if df %}
+  <form method="get" class="flex items-end gap-2">
+    {{ date_filter(df) }}
+    <button class="btn btn-primary">Apply</button>
+    {% if df.preset %}<a href="{{ url_for('main.dashboard') }}" class="btn btn-ghost">Reset</a>{% endif %}
+  </form>
+  {% endif %}
+</div>
+
+{% if sub and sub.status == 'trial' %}
+<div class="mb-6 rounded-2xl px-5 py-4 flex items-center justify-between text-white shadow-md"
+     style="background-image:linear-gradient(135deg,rgb(var(--brand-rgb)),rgb(var(--accent-rgb)))">
+  <div class="flex items-center gap-3">
+    {{ icon('card','w-5 h-5') }}
+    <span class="font-medium">You're on a free trial{% if sub.trial_ends_at %} ending {{ sub.trial_ends_at.strftime('%d %b %Y') }}{% endif %}.</span>
+  </div>
+  <a href="{{ url_for('billing.index') }}" class="bg-white/20 hover:bg-white/30 transition-colors font-semibold px-4 py-1.5 rounded-lg">Upgrade →</a>
+</div>
+{% endif %}
+
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+  {{ kpi('Total Leads', kpis.total_leads, 'users', tone='sky') }}
+  {{ kpi('Active Loans', kpis.active_loans, 'file', tone='brand') }}
+  {{ kpi('Sanctioned', kpis.sanctioned, 'check', tone='emerald') }}
+  {{ kpi('Disbursed', kpis.disbursed, 'bank', tone='violet') }}
+  {{ kpi('Disbursed Value', kpis.disbursed_value|inr, 'chart', tone='emerald') }}
+  {{ kpi('Expected Commission', kpis.expected_commission|inr, 'card', tone='brand') }}
+  {{ kpi('Pending Docs', kpis.pending_docs, 'doc', tone='amber') }}
+  {{ kpi("Today's Follow-ups", kpis.todays_followups, 'bell', tone='rose') }}
+</div>
+
+<div class="grid lg:grid-cols-3 gap-6 mt-6">
+  <div class="card p-5 lg:col-span-2">
+    <h3 class="font-semibold text-slate-800 mb-4">Loan Pipeline by Stage</h3>
+    {% if funnel %}
+      <canvas id="funnelChart" height="240"></canvas>
+    {% else %}
+      <div class="text-center text-slate-400 py-16">No loan applications yet. <a href="{{ url_for('loans.index') }}" class="text-brand font-medium">Create one →</a></div>
+    {% endif %}
+  </div>
+  <div class="card p-5">
+    <h3 class="font-semibold text-slate-800 mb-4">Quick Actions</h3>
+    <div class="grid grid-cols-2 gap-3">
+      {% set actions = [
+        ('crm.index','Add Customer','users','sky'),
+        ('loans.new','New Loan','file','brand'),
+        ('lenders.index','Lenders','bank','violet'),
+        ('reports.index','Reports','chart','emerald')
+      ] %}
+      {% for ep, lbl, ic, tone in actions %}
+      <a href="{{ url_for(ep) }}" class="group rounded-xl border border-slate-200 p-4 hover:border-brand/40 hover:shadow-md transition-all">
+        <div class="h-10 w-10 rounded-lg grid place-items-center text-white shadow-sm bg-gradient-to-br
+          {{ {'sky':'from-sky-500 to-sky-400','brand':'from-brand to-accent','violet':'from-violet-500 to-violet-400','emerald':'from-emerald-500 to-emerald-400'}[tone] }}">{{ icon(ic) }}</div>
+        <div class="mt-3 font-semibold text-sm text-slate-700 group-hover:text-brand transition-colors">{{ lbl }}</div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if funnel %}
+<script>
+const ctx = document.getElementById('funnelChart');
+const grad = ctx.getContext('2d').createLinearGradient(0,0,ctx.width,0);
+grad.addColorStop(0, '{{ tenant.brand_primary if tenant else "#2563eb" }}');
+grad.addColorStop(1, '{{ tenant.brand_accent if tenant else "#0ea5e9" }}');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: {{ funnel|map(attribute='name')|list|tojson }},
+    datasets: [{ label: 'Applications', data: {{ funnel|map(attribute='count')|list|tojson }},
+      backgroundColor: grad, borderRadius: 8, barThickness: 18 }]
+  },
+  options: { indexAxis: 'y', plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
+              y: { grid: { display: false } } } }
+});
+</script>
+{% endif %}
+{% endblock %}

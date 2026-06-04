@@ -1,0 +1,51 @@
+{% from "_icons.html" import icon %}
+{% extends "layouts/base.html" %}
+{% block title %}DSA LoanFlow — SaaS for Loan Agents{% endblock %}
+{% block body %}
+<header class="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+  <div class="flex items-center gap-2.5">
+    <div class="h-10 w-10 rounded-xl grid place-items-center font-bold text-xl text-white shadow-sm"
+         style="background-image:linear-gradient(135deg,rgb(var(--brand-rgb)),rgb(var(--accent-rgb)))">L</div>
+    <span class="text-lg font-bold">DSA LoanFlow</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="{{ url_for('auth.login') }}" class="px-4 py-2 text-slate-600 font-medium hover:text-brand transition-colors">Sign in</a>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Get started free</a>
+  </div>
+</header>
+
+<section class="max-w-6xl mx-auto px-6 py-20 text-center">
+  <span class="inline-flex items-center gap-2 bg-brand/10 text-brand font-semibold px-3.5 py-1.5 rounded-full text-sm">
+    <span class="h-1.5 w-1.5 rounded-full bg-brand animate-pulse"></span>Multi-tenant SaaS for Direct Selling Agents
+  </span>
+  <h1 class="mt-7 text-5xl sm:text-6xl font-extrabold text-slate-900 leading-[1.05] tracking-tight">
+    Source, process &amp; place loans<br><span class="text-gradient">from a single platform.</span></h1>
+  <p class="mt-6 text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">CRM, CIBIL checks, a configurable loan lifecycle, multi-bank rate comparison, document collection, and a borrower self-service portal — all white-labelled to your brand.</p>
+  <div class="mt-9 flex justify-center gap-3">
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary px-6 py-3 text-base">Start free trial</a>
+    <a href="{{ url_for('auth.login') }}" class="btn btn-secondary px-6 py-3 text-base">Sign in</a>
+  </div>
+  <p class="mt-4 text-sm text-slate-400">No credit card required · 14-day trial</p>
+</section>
+
+<section class="max-w-6xl mx-auto px-6 pb-24 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+  {% set features = [
+    ('users','CRM & Leads','Capture leads, track pipeline, follow-ups and a full activity timeline.','sky'),
+    ('chart','CIBIL Checks','Consent-based credit pulls with score, band and eligibility hints.','emerald'),
+    ('file','Loan Lifecycle','Configurable stages from lead to payout, with SLAs and audit trails.','brand'),
+    ('bank','Bank Comparison','Compare rates, fees and EMI across lenders; recommend the best offer.','violet'),
+    ('doc','Documents','Request, upload, version and verify KYC & income documents securely.','amber'),
+    ('home','Customer Portal','Borrowers track live status and submit requested documents themselves.','rose'),
+  ] %}
+  {% for ic, title, desc, tone in features %}
+  <div class="card card-hover p-6">
+    <div class="h-12 w-12 rounded-xl grid place-items-center text-white shadow-sm bg-gradient-to-br
+      {{ {'sky':'from-sky-500 to-sky-400','emerald':'from-emerald-500 to-emerald-400','brand':'from-brand to-accent','violet':'from-violet-500 to-violet-400','amber':'from-amber-500 to-amber-400','rose':'from-rose-500 to-rose-400'}[tone] }}">{{ icon(ic,'w-6 h-6') }}</div>
+    <h3 class="mt-4 font-bold text-slate-900">{{ title }}</h3>
+    <p class="mt-1.5 text-slate-600 text-sm leading-relaxed">{{ desc }}</p>
+  </div>
+  {% endfor %}
+</section>
+
+<footer class="border-t border-slate-200 py-8 text-center text-slate-400 text-sm">© DSA LoanFlow — Confidential</footer>
+{% endblock %}

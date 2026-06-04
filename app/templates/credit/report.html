@@ -1,0 +1,38 @@
+{% from "_macros.html" import badge, btn %}
+{% extends "layouts/app.html" %}
+{% block title %}Credit Report · {{ app_name }}{% endblock %}
+{% block page_title %}Credit Report{% endblock %}
+{% block content %}
+<div class="grid lg:grid-cols-3 gap-6">
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 text-center">
+    {% set band_color = {'Excellent':'emerald','Good':'sky','Fair':'amber','Poor':'rose'}.get(r.score_band,'slate') %}
+    <div class="text-sm text-slate-500">{{ r.bureau }} Score</div>
+    <div class="text-6xl font-extrabold text-{{ band_color }}-600 mt-2">{{ r.score or '—' }}</div>
+    <div class="mt-2">{{ badge(r.score_band or 'NA', band_color) }}</div>
+    <div class="text-xs text-slate-400 mt-3">Pulled {{ r.created_at.strftime('%d %b %Y, %H:%M') if r.created_at }}</div>
+    <a href="{{ url_for('crm.view', cid=c.id) }}" class="text-brand text-sm mt-4 inline-block">← Back to {{ c.name }}</a>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+    <h3 class="font-semibold text-slate-800 mb-3">Report Highlights</h3>
+    <dl class="text-sm space-y-2">
+      {% for k, v in (r.highlights or {}).items() %}
+      <div class="flex justify-between"><dt class="text-slate-500 capitalize">{{ k.replace('_',' ') }}</dt><dd class="font-medium">{{ v }}</dd></div>
+      {% endfor %}
+    </dl>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+    <h3 class="font-semibold text-slate-800 mb-3">Eligibility Hints</h3>
+    <ul class="space-y-2 text-sm">
+      {% for level, text in hints %}
+      <li class="flex items-start gap-2">
+        <span>{{ {'good':'✅','warn':'⚠️','bad':'⛔'}.get(level,'•') }}</span>
+        <span class="text-slate-600">{{ text }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <a href="{{ url_for('loans.new', customer_id=c.id) }}" class="mt-4 inline-block bg-brand text-white px-4 py-2 rounded-lg text-sm font-medium">Start a loan →</a>
+  </div>
+</div>
+{% endblock %}

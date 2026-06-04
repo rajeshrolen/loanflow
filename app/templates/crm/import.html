@@ -1,0 +1,18 @@
+{% extends "layouts/app.html" %}
+{% block title %}Import Customers · {{ app_name }}{% endblock %}
+{% block page_title %}Import Customers{% endblock %}
+{% block content %}
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-xl">
+  <p class="text-slate-600 mb-4">Upload a CSV with columns: <code class="bg-slate-100 px-1 rounded">name, mobile, email, pan, lead_source</code>. Duplicates (by mobile/PAN) are skipped automatically.</p>
+  <a href="{{ url_for('crm.sample_csv') }}" class="text-brand text-sm font-medium">↓ Download sample CSV</a>
+  <form method="post" enctype="multipart/form-data" class="mt-4 space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="file" name="file" accept=".csv" required
+           class="block w-full text-sm border border-slate-300 rounded-lg p-2">
+    <div class="flex gap-2">
+      <button class="btn btn-primary">Import</button>
+      <a href="{{ url_for('crm.index') }}" class="px-5 py-2.5 rounded-lg border border-slate-300 font-medium">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

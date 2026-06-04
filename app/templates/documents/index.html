@@ -1,0 +1,28 @@
+{% from "_macros.html" import badge %}
+{% extends "layouts/app.html" %}
+{% block title %}Documents · {{ app_name }}{% endblock %}
+{% block page_title %}Documents{% endblock %}
+{% block content %}
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="text-slate-500 text-left"><tr>
+      <th class="px-5 py-3">Document</th><th class="px-5 py-3">Customer</th>
+      <th class="px-5 py-3">Loan</th><th class="px-5 py-3">Due</th>
+      <th class="px-5 py-3">Status</th></tr></thead>
+    <tbody>
+      {% for dr in reqs %}
+      <tr class="border-t border-slate-100 hover:bg-slate-50 cursor-pointer"
+          onclick="location.href='{{ url_for('loans.view', lid=dr.loan_id) if dr.loan_id else '#' }}'">
+        <td class="px-5 py-3 font-medium">{{ dr.doc_type }}</td>
+        <td class="px-5 py-3 text-slate-600">{{ cust[dr.customer_id].name if dr.customer_id in cust else '—' }}</td>
+        <td class="px-5 py-3 text-slate-400">#{{ dr.loan_id or '—' }}</td>
+        <td class="px-5 py-3 text-slate-400">{{ dr.due_date.strftime('%d %b') if dr.due_date else '—' }}</td>
+        <td class="px-5 py-3">{{ badge(dr.status, {'requested':'amber','received':'sky','verified':'emerald','rejected':'rose'}.get(dr.status,'slate')) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="px-5 py-12 text-center text-slate-400">No document requests yet. Request documents from a loan's page.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% from "reports/_filters.html" import owner_only, kpi %}
+{% extends "reports/_layout.html" %}
+{% block filters %}{{ owner_only(owner, staff_options) }}{% endblock %}
+{% block export %}
+<a href="{{ url_for('reports.sources_csv', **request.args) }}" class="btn btn-secondary">&#8681; Export CSV</a>
+{% endblock %}
+{% block report_body %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+  {{ kpi('New Leads', totals.leads) }}
+  {{ kpi('Disbursed from Leads', totals.disbursed) }}
+  {{ kpi('Disbursed Value', totals.value|inr) }}
+</div>
+
+<div class="card overflow-x-auto mb-6">
+  <div class="px-5 py-3.5 border-b border-slate-100"><h3 class="font-semibold text-slate-800">Lead Source Performance</h3></div>
+  <table class="data-table">
+    <thead><tr><th>Source</th><th>Leads</th><th>With Loan</th><th>Disbursed</th><th>Disbursed Value</th><th>Conversion</th></tr></thead>
+    <tbody>
+      {% for r in src_rows %}
+      <tr>
+        <td class="font-medium">{{ r.source }}</td>
+        <td class="tabular">{{ r.leads }}</td>
+        <td class="tabular text-slate-500">{{ r.with_loan }}</td>
+        <td class="tabular">{{ r.disbursed }}</td>
+        <td class="tabular font-semibold">{{ r.value|inr }}</td>
+        <td><div class="flex items-center gap-2">
+          <div class="h-2 w-16 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width: {{ [r.conv,100]|min }}%"></div></div>
+          <span class="tabular text-sm">{{ r.conv }}%</span></div></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="px-5 py-12 text-center text-slate-400">No leads in this period.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card p-5">
+  <h3 class="font-semibold text-slate-800 mb-3">Leads by Pipeline Stage</h3>
+  <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+    {% for stage, count in stage_split %}
+    {% set tone = {'New':'sky','Contacted':'amber','Qualified':'violet','Converted':'emerald','Lost':'rose'}.get(stage,'slate') %}
+    <div class="rounded-xl border border-slate-100 p-4 text-center">
+      <div class="text-2xl font-extrabold tabular text-{{ tone }}-600">{{ count }}</div>
+      <div class="text-xs text-slate-500 mt-0.5">{{ stage }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

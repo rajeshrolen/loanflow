@@ -1,0 +1,41 @@
+{% from "_macros.html" import input, textarea, select, money_field %}
+{% extends "layouts/app.html" %}
+{% block title %}{{ 'Edit' if prod else 'New' }} Product · {{ app_name }}{% endblock %}
+{% block page_title %}{{ 'Edit Product' if prod else 'New Product' }}{% endblock %}
+{% block content %}
+{% if not own_lenders %}
+<div class="card p-8 text-center max-w-xl">
+  <p class="text-slate-600">You need to add a lender before creating products.</p>
+  <a href="{{ url_for('lenders.lender_form') }}" class="btn btn-primary mt-4">Add a lender first</a>
+</div>
+{% else %}
+<form method="post" class="card p-6 max-w-2xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid sm:grid-cols-2 gap-4">
+    <label class="block">
+      <span class="text-sm font-medium text-slate-700">Lender <span class="text-rose-500">*</span></span>
+      <select name="lender_id" required class="select mt-1 w-full">
+        <option value="">Select lender…</option>
+        {% for l in own_lenders %}<option value="{{ l.id }}" {{ 'selected' if prod and prod.lender_id==l.id }}>{{ l.name }}</option>{% endfor %}
+      </select>
+    </label>
+    {{ input('name', 'Product name', value=prod.name if prod else '', required=true, placeholder='e.g. Home Loan Prime') }}
+    {{ select('loan_type', 'Loan type', loan_types, prod.loan_type if prod else 'Personal', required=true) }}
+    {{ input('interest_rate', 'Interest rate %', 'number', prod.interest_rate if prod else '', placeholder='8.6') }}
+    {{ input('processing_fee_pct', 'Processing fee %', 'number', prod.processing_fee_pct if prod else '', placeholder='0.5') }}
+    {{ input('min_tenure', 'Min tenure (months)', 'number', prod.min_tenure if prod else '') }}
+    {{ input('max_tenure', 'Max tenure (months)', 'number', prod.max_tenure if prod else '') }}
+    {{ money_field('min_amount', 'Min amount', prod.min_amount if prod else '') }}
+    {{ money_field('max_amount', 'Max amount', prod.max_amount if prod else '') }}
+  </div>
+  <div class="mt-4">{{ textarea('eligibility_notes', 'Eligibility notes', prod.eligibility_notes if prod else '', rows=2) }}</div>
+  <label class="flex items-center gap-2 mt-4 text-sm">
+    <input type="checkbox" name="active" value="1" {{ 'checked' if (prod.active if prod else True) }}> Active
+  </label>
+  <div class="flex gap-2 mt-6">
+    <button class="btn btn-primary">{{ 'Save changes' if prod else 'Create product' }}</button>
+    <a href="{{ url_for('lenders.index') }}" class="btn btn-secondary">Cancel</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

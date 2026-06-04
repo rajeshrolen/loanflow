@@ -1,0 +1,43 @@
+{% from "settings/_tabs.html" import tabs %}
+{% from "_macros.html" import badge %}
+{% extends "layouts/app.html" %}
+{% block title %}Team · {{ app_name }}{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+{{ tabs(tab) }}
+<div class="grid lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+    <div class="px-5 py-3 border-b text-sm text-slate-500">{{ used }} of {{ limit }} seats used</div>
+    <table class="w-full text-sm">
+      <thead class="text-slate-500 text-left"><tr><th class="px-5 py-3">Name</th><th class="px-5 py-3">Role</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Actions</th></tr></thead>
+      <tbody>
+        {% for m in members %}
+        <tr class="border-t border-slate-100">
+          <td class="px-5 py-3"><div class="font-medium">{{ m.name }}</div><div class="text-xs text-slate-400">{{ m.email }}</div></td>
+          <td class="px-5 py-3">{{ badge(m.role.replace('_',' '), 'violet' if m.role=='tenant_admin' else 'slate') }}</td>
+          <td class="px-5 py-3">{{ badge('active' if m.is_active_flag else 'inactive', 'emerald' if m.is_active_flag else 'rose') }}</td>
+          <td class="px-5 py-3 text-right text-xs space-x-2">
+            {% if m.id != current_user.id %}
+              {% if m.role=='staff' %}<a href="{{ url_for('settings.team_action', uid=m.id, action='make_admin') }}" class="text-violet-600">Make admin</a>{% else %}<a href="{{ url_for('settings.team_action', uid=m.id, action='make_staff') }}" class="text-slate-600">Make staff</a>{% endif %}
+              {% if m.is_active_flag %}<a href="{{ url_for('settings.team_action', uid=m.id, action='deactivate') }}" class="text-rose-600">Deactivate</a>{% else %}<a href="{{ url_for('settings.team_action', uid=m.id, action='activate') }}" class="text-emerald-600">Activate</a>{% endif %}
+            {% else %}<span class="text-slate-300">you</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+    <h3 class="font-semibold text-slate-800 mb-3">Invite a team member</h3>
+    <form method="post" class="space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input name="name" placeholder="Full name" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      <input name="email" type="email" placeholder="Email" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      <select name="role" class="w-full select">
+        <option value="staff">DSA Staff</option><option value="tenant_admin">Tenant Admin</option>
+      </select>
+      <button class="w-full bg-brand text-white py-2 rounded-lg font-semibold text-sm">Send invite</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

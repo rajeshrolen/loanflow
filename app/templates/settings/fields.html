@@ -1,0 +1,48 @@
+{% from "settings/_tabs.html" import tabs %}
+{% from "_macros.html" import badge %}
+{% extends "layouts/app.html" %}
+{% block title %}Custom Fields · {{ app_name }}{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+{{ tabs(tab) }}
+<div class="grid lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="text-slate-500 text-left"><tr><th class="px-5 py-3">Label</th><th class="px-5 py-3">On</th><th class="px-5 py-3">Type</th><th class="px-5 py-3">Flags</th><th class="px-5 py-3"></th></tr></thead>
+      <tbody>
+        {% for d in defs if d.active %}
+        <tr class="border-t border-slate-100">
+          <td class="px-5 py-3 font-medium">{{ d.label }}</td>
+          <td class="px-5 py-3 capitalize">{{ d.entity }}</td>
+          <td class="px-5 py-3">{{ d.field_type }}</td>
+          <td class="px-5 py-3 space-x-1">
+            {% if d.required %}{{ badge('required','amber') }}{% endif %}
+            {% if d.internal_only %}{{ badge('internal','slate') }}{% endif %}
+            {% if d.customer_visible %}{{ badge('customer','sky') }}{% endif %}
+          </td>
+          <td class="px-5 py-3 text-right"><a href="{{ url_for('settings.fields_delete', fid=d.id) }}" class="text-rose-600 text-xs">Remove</a></td>
+        </tr>
+        {% else %}<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">No custom fields yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+    <h3 class="font-semibold text-slate-800 mb-3">Add custom field</h3>
+    <form method="post" class="space-y-3 text-sm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input name="label" placeholder="Field label" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      <select name="entity" class="select">
+        <option value="customer">Customer</option><option value="loan">Loan</option><option value="stage">Stage</option>
+      </select>
+      <select name="field_type" class="select">
+        <option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="dropdown">Dropdown</option>
+      </select>
+      <input name="choices" placeholder="Dropdown choices (comma-separated)" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      <label class="flex items-center gap-2"><input type="checkbox" name="required" value="1"> Required</label>
+      <label class="flex items-center gap-2"><input type="checkbox" name="internal_only" value="1"> Internal only</label>
+      <label class="flex items-center gap-2"><input type="checkbox" name="customer_visible" value="1"> Customer visible</label>
+      <button class="w-full bg-brand text-white py-2 rounded-lg font-semibold">Add field</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

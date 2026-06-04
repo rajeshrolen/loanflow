@@ -1,0 +1,16 @@
+{% from "settings/_tabs.html" import tabs %}
+{% extends "layouts/app.html" %}
+{% block title %}Security · {{ app_name }}{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+{{ tabs(tab) }}
+<form method="post" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h3 class="font-semibold text-slate-800 mb-3">Two-Factor Authentication</h3>
+  <label class="flex items-start gap-3">
+    <input type="checkbox" name="mfa_required" value="1" {{ 'checked' if (t.settings or {}).get('mfa_required') }} class="mt-1">
+    <span class="text-sm text-slate-600">Require all users in this workspace to verify a one-time code at login. Codes are sent by email (console mode in this build).</span>
+  </label>
+  <button class="mt-6 bg-brand text-white px-5 py-2.5 rounded-lg font-semibold">Save</button>
+</form>
+{% endblock %}

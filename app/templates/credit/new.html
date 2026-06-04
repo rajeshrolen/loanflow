@@ -1,0 +1,22 @@
+{% from "_macros.html" import input %}
+{% extends "layouts/app.html" %}
+{% block title %}Credit Check · {{ app_name }}{% endblock %}
+{% block page_title %}Credit / CIBIL Check{% endblock %}
+{% block content %}
+<div class="max-w-lg mx-auto bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+  <h2 class="text-lg font-bold">Run a credit check for {{ c.name }}</h2>
+  <p class="text-sm text-slate-500 mt-1">{{ left }} credit check(s) remaining on your plan.</p>
+  <form method="post" class="mt-5 space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ input('pan', 'PAN', value=c.pan or '', required=true, placeholder='ABCDE1234F') }}
+    {{ input('purpose', 'Purpose', value='Loan eligibility') }}
+    <label class="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800">
+      <input type="checkbox" name="consent" value="1" class="mt-0.5" required>
+      <span>The borrower has given explicit consent to pull their credit report for this purpose. (Required — DPDP Act &amp; bureau rules.)</span>
+    </label>
+    <button class="w-full bg-brand text-white py-2.5 rounded-lg font-semibold hover:opacity-90" {{ 'disabled' if left<=0 }}>
+      {{ 'Quota exhausted' if left<=0 else 'Capture consent & pull report' }}</button>
+    <a href="{{ url_for('crm.view', cid=c.id) }}" class="block text-center text-slate-500 text-sm">Cancel</a>
+  </form>
+</div>
+{% endblock %}

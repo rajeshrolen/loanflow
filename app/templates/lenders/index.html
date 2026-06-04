@@ -1,0 +1,178 @@
+{% from "_macros.html" import badge, btn %}
+{% from "_icons.html" import icon %}
+{% extends "layouts/app.html" %}
+{% block title %}Lenders · {{ app_name }}{% endblock %}
+{% block page_title %}Lenders & Products{% endblock %}
+{% block content %}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div>
+    <h2 class="text-xl font-bold text-slate-900">Lenders &amp; Products</h2>
+    <p class="text-sm text-slate-500">{{ summary.products }} products · {{ summary.custom }} custom · avg rate {{ summary.avg_rate }}%</p>
+  </div>
+  <div class="flex items-center gap-2">
+    {{ btn('Add Lender', url_for('lenders.lender_form'), 'secondary', '&#43;') }}
+    {{ btn('Add Product', url_for('lenders.product_form'), 'primary', '&#43;') }}
+  </div>
+</div>
+
+<!-- summary strip -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+  <div class="card p-4"><div class="text-xs text-slate-500">Total products</div><div class="text-lg font-bold tabular">{{ summary.products }}</div></div>
+  <div class="card p-4"><div class="text-xs text-slate-500">Your lenders</div><div class="text-lg font-bold tabular">{{ summary.lenders }}</div></div>
+  <div class="card p-4"><div class="text-xs text-slate-500">Custom products</div><div class="text-lg font-bold tabular">{{ summary.custom }}</div></div>
+  <div class="card p-4"><div class="text-xs text-slate-500">Avg interest rate</div><div class="text-lg font-bold tabular">{{ summary.avg_rate }}%</div></div>
+</div>
+
+<!-- filters -->
+<form method="get" class="card p-3 mb-4 flex flex-wrap gap-2 items-end">
+  <input name="q" value="{{ q }}" placeholder="Search lender or product…"
+         class="input flex-1 min-w-48">
+  <label class="block"><span class="text-xs text-slate-500">Loan type</span>
+    <select name="type" class="select block mt-0.5">
+      <option value="">All types</option>
+      {% for t in loan_types %}<option value="{{ t }}" {{ 'selected' if t==ltype }}>{{ t }}</option>{% endfor %}
+    </select></label>
+  <label class="block"><span class="text-xs text-slate-500">Source</span>
+    <select name="scope" class="select block mt-0.5">
+      <option value="" {{ 'selected' if scope=='' }}>All sources</option>
+      <option value="custom" {{ 'selected' if scope=='custom' }}>My lenders</option>
+      <option value="global" {{ 'selected' if scope=='global' }}>Global catalog</option>
+    </select></label>
+  <label class="block"><span class="text-xs text-slate-500">Status</span>
+    <select name="status" class="select block mt-0.5">
+      <option value="active" {{ 'selected' if status=='active' }}>Active</option>
+      <option value="inactive" {{ 'selected' if status=='inactive' }}>Inactive</option>
+      <option value="all" {{ 'selected' if status=='all' }}>All</option>
+    </select></label>
+  <label class="block"><span class="text-xs text-slate-500">Max rate %</span>
+    <input name="rate_max" value="{{ rate_max }}" type="number" step="0.01" placeholder="e.g. 12" class="input w-28 mt-0.5"></label>
+  <button class="btn btn-primary">Filter</button>
+  <a href="{{ url_for('lenders.index') }}" class="btn btn-ghost">Reset</a>
+</form>
+
+<!-- products table -->
+<p class="text-xs text-slate-500 mb-2 flex items-center gap-1.5">
+  <span class="chip bg-slate-100 text-slate-700">global</span> rows come from the shared catalog — click
+  <span class="font-medium text-brand">Customize</span> to copy one into your own editable list.
+  <span class="chip bg-sky-100 text-sky-700">custom</span> rows are fully yours to edit.
+</p>
+<div class="card overflow-x-auto mb-8">
+  <table class="data-table">
+    <thead><tr>
+      <th>Lender</th><th>Product</th><th>Type</th><th>Rate</th>
+      <th>Proc. Fee</th><th>Tenure</th><th>Amount</th><th class="text-right">Actions</th></tr></thead>
+    <tbody>
+      {% for prod, lender in rows %}
+      <tr class="{{ '' if prod.active else 'opacity-50' }}">
+        <td class="font-medium text-slate-800">{{ lender.name }}
+          {% if prod.tenant_id %}{{ badge('custom','sky') }}{% else %}{{ badge('global','slate') }}{% endif %}
+          {% if not prod.active %}{{ badge('inactive','rose') }}{% endif %}</td>
+        <td class="text-slate-600">{{ prod.name }}</td>
+        <td>{{ prod.loan_type }}</td>
+        <td class="font-semibold tabular">{{ prod.interest_rate }}%</td>
+        <td class="text-slate-500 tabular">{{ prod.processing_fee_pct }}%</td>
+        <td class="text-slate-400 tabular">{{ prod.min_tenure or '?' }}–{{ prod.max_tenure or '?' }} mo</td>
+        <td class="text-slate-400 tabular">{% if prod.max_amount %}{{ prod.max_amount|inr }}{% else %}—{% endif %}</td>
+        <td class="text-right whitespace-nowrap">
+          {% if prod.tenant_id %}
+            <a href="{{ url_for('lenders.product_form', pid=prod.id) }}" class="text-brand text-sm font-medium">Edit</a>
+            <form method="post" action="{{ url_for('lenders.product_toggle', pid=prod.id) }}" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="text-slate-500 text-sm ml-2">{{ 'Disable' if prod.active else 'Enable' }}</button>
+            </form>
+            <form method="post" action="{{ url_for('lenders.product_delete', pid=prod.id) }}" class="inline"
+                  onsubmit="return confirm('Delete product {{ prod.name }}?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="text-rose-600 text-sm ml-2">Delete</button>
+            </form>
+          {% else %}
+            <form method="post" action="{{ url_for('lenders.product_customize', pid=prod.id) }}" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="text-brand text-sm font-medium" title="Copy this catalog product into your own editable list">Customize</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="px-5 py-12 text-center text-slate-400">No products match these filters.
+        <a href="{{ url_for('lenders.product_form') }}" class="text-brand">Add one →</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="grid lg:grid-cols-2 gap-6">
+  <!-- your lenders -->
+  <div class="card p-5">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="font-semibold text-slate-800">Your Lenders</h3>
+      <a href="{{ url_for('lenders.lender_form') }}" class="text-brand text-sm font-medium">+ Add</a>
+    </div>
+    <div class="space-y-2">
+      {% for l in own_lenders %}
+      <div class="flex items-center justify-between border border-slate-100 rounded-xl px-3 py-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="h-8 w-8 rounded-lg grid place-items-center text-white text-xs font-bold shrink-0 bg-gradient-to-br from-brand to-accent">{{ l.name[0]|upper }}</div>
+          <div class="min-w-0">
+            <div class="font-medium text-slate-800 truncate">{{ l.name }}
+              {% if not l.active %}{{ badge('inactive','rose') }}{% endif %}</div>
+            <div class="text-xs text-slate-400">{{ prod_counts.get(l.id, 0) }} product(s)</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="{{ url_for('lenders.lender_form', lid=l.id) }}" class="text-brand text-sm">Edit</a>
+          <form method="post" action="{{ url_for('lenders.lender_toggle', lid=l.id) }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="text-slate-500 text-sm">{{ 'Disable' if l.active else 'Enable' }}</button>
+          </form>
+          <form method="post" action="{{ url_for('lenders.lender_delete', lid=l.id) }}" class="inline"
+                onsubmit="return confirm('Delete {{ l.name }} and all its products?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="text-rose-600 text-sm">Delete</button>
+          </form>
+        </div>
+      </div>
+      {% else %}
+      <p class="text-sm text-slate-400 py-4 text-center">No custom lenders yet. The global catalog is available for comparison.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- commission slabs -->
+  <div class="card p-5">
+    <h3 class="font-semibold text-slate-800 mb-3">Commission Slabs</h3>
+    {% if slabs %}
+    <table class="w-full text-sm mb-4">
+      <thead class="text-slate-400 text-left text-xs uppercase tracking-wide"><tr><th class="py-2">Loan type</th><th>Rate %</th><th>Notes</th><th></th></tr></thead>
+      <tbody>
+        {% for s in slabs %}
+        <tr class="border-t border-slate-100">
+          <td class="py-2">{{ s.loan_type or 'All' }}</td>
+          <td class="tabular">{{ s.rate_pct }}%</td>
+          <td class="text-slate-500">{{ s.notes or '' }}</td>
+          <td class="text-right">
+            {% if current_user.is_tenant_admin %}
+            <form method="post" action="{{ url_for('lenders.slab_delete', sid=s.id) }}" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="text-rose-600 text-xs">Remove</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="text-sm text-slate-400 mb-4">No commission slabs yet.</p>{% endif %}
+    {% if current_user.is_tenant_admin %}
+    <form method="post" action="{{ url_for('lenders.add_slab') }}" class="flex flex-wrap gap-2 items-end border-t border-slate-100 pt-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <select name="loan_type" class="select"><option value="">All types</option>{% for t in loan_types %}<option>{{ t }}</option>{% endfor %}</select>
+      <input name="rate_pct" type="number" step="0.01" placeholder="Rate %" class="input w-24">
+      <input name="notes" placeholder="Notes" class="input flex-1 min-w-32">
+      <button class="btn btn-primary">Add slab</button>
+    </form>
+    {% else %}<p class="text-xs text-slate-400">Only tenant admins can manage commission slabs.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
